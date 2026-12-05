@@ -1,0 +1,14 @@
+{
+  "name": "adyaraka-portfolio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build_mii.mjs",
+    "lint": "node scripts/check_mii_scripts.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/nunito-sans": "5.3.0",
+    "esbuild": "0.28.2",
+    "three": "0.187.0"
+  }
+}
