@@ -3,6 +3,8 @@
 body{color:var(--text)}
 .site-header{position:fixed;z-index:100;top:20px;left:32px;right:32px;display:flex;align-items:center;justify-content:center;gap:20px;pointer-events:none;font-family:Inter,system-ui,sans-serif}
 .site-header a,.site-header details{pointer-events:auto}
+.site-brand{position:absolute;left:0;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#eef3f2}
+.site-brand img{display:block;width:26px;height:26px}
 .site-nav{position:relative;isolation:isolate;display:flex;align-items:center;gap:1px;padding:4px;border:1px solid #ffffff1b;border-radius:999px;background:linear-gradient(125deg,#ffffff09,#ffffff00 65%),rgba(12,12,12,.5);box-shadow:inset 0 1px 0 #ffffff0b,0 6px 24px #0003;backdrop-filter:blur(22px) saturate(120%);-webkit-backdrop-filter:blur(22px) saturate(120%);font-size:13.5px;line-height:1.4}
 .site-nav>a{position:relative;z-index:1;padding:6px 11px;border-radius:999px;color:#bbb;text-decoration:none;transition:color .16s}
 .site-nav>a:hover,.site-nav>a[aria-current=page]{color:#fafafa;background:#ffffff0b}
@@ -112,3 +114,8 @@ body:not(.home-page)>.wrap{padding-top:110px!important}
 
 .portrait-control{display:block;height:100%;aspect-ratio:220/480;max-width:100%;padding:0;border:0;background:transparent;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .portrait-control:focus-visible{outline:1px solid #888;outline-offset:12px;border-radius:12px}
+
+@media(max-width:700px){
+ .site-brand{position:static;flex:none;width:36px;height:36px}
+ .site-brand img{width:23px;height:23px}
+}

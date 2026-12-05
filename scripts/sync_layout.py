@@ -90,7 +90,7 @@ def sync():
         active = '/research/' if name.startswith('research/') else '/' + name.removesuffix('.html')
         if name == 'index.html':
             active = '/'
-        header = template.replace(f'href="{active}"', f'href="{active}" aria-current="page"', 1)
+        header = template.replace(f'<a href="{active}"', f'<a href="{active}" aria-current="page"', 1)
         if '<!-- site-header:start -->' in source:
             source = re.sub(r'<!-- site-header:start -->.*?<!-- site-header:end -->', lambda _: header, source, flags=re.S)
         else:

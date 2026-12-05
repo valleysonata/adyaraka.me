@@ -402,7 +402,7 @@
 </style>
   <noscript><style>.reveal{opacity:1;transform:none}
 </style></noscript>
-  <link rel="stylesheet" href="/assets/site.css?v=321f7bbc6ba0">
+  <link rel="stylesheet" href="/assets/site.css?v=a8be1a053394">
   <script src="/assets/site.js?v=ec08958bd22b" defer></script>
   <link rel="stylesheet" href="/assets/mii/plaza.css">
   <script type="module" src="/assets/mii/plaza.js"></script>
@@ -413,7 +413,6 @@
       <symbol id="plaza-icon-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-14-4 16"/></symbol>
       <symbol id="plaza-icon-laptop" viewBox="0 0 24 24"><path d="M5 4h14v12H5zm0 12-3 4h20l-3-4M10 18h4"/></symbol>
       <symbol id="plaza-icon-group" viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M6.5 21v-3.5a5.5 5.5 0 0 1 11 0V21m4-2v-3a4 4 0 0 0-3.5-4m-15.5 7v-3A4 4 0 0 1 6 12"/><circle cx="19" cy="7.5" r="2"/><circle cx="5" cy="7.5" r="2"/></symbol>
-      <symbol id="plaza-icon-avatar" viewBox="0 0 24 24"><path class="plaza-logo-hair" d="m2 4 5-.8-1-2L12 3l6-1.8-.9 2.6 4.9.4-1.6 2.3 1.4 8.2-2.4.6.2 3.2-3-1.2 1.2-5.7-3.7-2.8-2.2 3.8-2.5-4.1L6 12l1.5 5.6-2.8 1 .2-3.1-2.6-.9L4 7z"/><path d="M5.8 13.8c-.5 4 2.3 7.9 6.3 7.9s7-3.7 6.4-7.7"/><circle cx="8.4" cy="13.7" r="2.6"/><circle cx="15.7" cy="13.7" r="2.6"/><path d="M11 13.7h2.1"/></symbol>
     </svg>
     <div class="plaza-room" aria-hidden="true">
       <svg viewBox="0 0 1400 530" preserveAspectRatio="none" role="presentation">
@@ -423,8 +422,8 @@
     </div>
     <div class="plaza-shell">
       <header class="plaza-header">
-        <a class="plaza-brand" href="#home">
-          <span class="plaza-brand-mark"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-icon-avatar"/></svg></span><span class="plaza-wordmark">raka<span>.</span></span><span class="plaza-product">Mii Portfolio</span>
+        <a class="plaza-brand" href="#home" aria-label="Portfolio home">
+          <img src="/assets/mii/plaza-mark.svg" alt="" width="48" height="48">
         </a>
         <div class="plaza-header-right">
           <details class="plaza-menu">
@@ -561,6 +560,7 @@
     <summary>Classic portfolio view</summary>
 <!-- site-header:start -->
 <header class="site-header">
+  <a class="site-brand" href="/" aria-label="Portfolio home"><img src="/assets/mii/plaza-mark.svg" alt="" width="28" height="28"></a>
   <nav class="site-nav" aria-label="Primary">
     <span class="site-nav-highlight" aria-hidden="true"></span>
     <a href="/" aria-current="page">Home</a>

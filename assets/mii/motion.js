@@ -1,6 +1,6 @@
 import { MathUtils, TextureSource, Vector3 } from './vendor/three.js';
 
-const { damp, lerp, smoothstep } = MathUtils;
+const { clamp, damp, lerp, smoothstep } = MathUtils;
 const hand = new Vector3();
 
 const rest = [[-.39, -.122, .024], [.39, -.122, -.016]];
@@ -15,15 +15,18 @@ const poses = {
   resume: { turn: .1, pitch: -.022, roll: .034, hands: [[-.34,.22,.52],[.28,.27,.50]], palms: [-.52,-.6] },
 };
 
-const propSlots = {
-  laptop: ['projects', 0, .171, .492, 0, .14, 0],
-  book: ['education', 0, .225, .483, -.43, 0, -.05],
-  cap: ['education', 0, 1.65, -.115, -.065, .04, .12],
-  briefcase: ['experience', -.46, -.032, .158, .065, -.08, -.09],
-  wrench: ['open-source', .423, .34, .293, -.09, 0, -.25],
-  envelope: ['contact', 0, .40, .576, -.10, -.07, -.065],
-  document: ['resume', .028, .36, .55, -.17, -.09, -.10],
+// Each item travels from a carry position beside the body to the displayed pose.
+const propCues = {
+  laptop: { section: 'projects', from: [-.41,-.20,-.15], to: [0,.171,.492], angle: [0,.14,0], grips: [0,1], time: .58 },
+  book: { section: 'education', from: [.42,-.13,-.08], to: [0,.225,.483], angle: [-.43,0,-.05], grips: [0,1], time: .56, delay: .53 },
+  briefcase: { section: 'experience', from: [-.39,-.19,-.13], to: [-.46,-.032,.158], angle: [.065,-.08,-.09], grips: [0], time: .50 },
+  wrench: { section: 'open-source', from: [.39,-.13,-.12], to: [.423,.34,.293], angle: [-.09,0,-.25], grips: [1], time: .49 },
+  envelope: { section: 'contact', from: [.39,-.085,-.12], to: [0,.40,.576], angle: [-.10,-.07,-.065], grips: [0,1], time: .54 },
+  document: { section: 'resume', from: [.40,-.10,-.12], to: [.028,.36,.55], angle: [-.17,-.09,-.10], grips: [0,1], time: .57 },
 };
+const capSeat = new Vector3(0, 1.65, -.115);
+const capStash = new Vector3(-.53, -.13, .05);
+const capRelease = new Vector3(-.70, .90, .30);
 
 function blinkController(mask) {
   const original = mask.material.map;
@@ -61,7 +64,13 @@ export function buildMotion(rig, props, mask, reduced) {
   let section = 'home', elapsed = 0, age = 0, reactionAge = Infinity;
   let nextBlink = 3.1, blinkAge = Infinity;
   const blink = blinkController(mask);
-  const activeProps = Object.keys(propSlots).map(name => ({ name, mesh: props[name], reveal: 0 }));
+  const activeProps = Object.entries(propCues).map(([name, cue]) => ({
+    ...cue, name, mesh: props[name], progress: 0, offset: new Vector3(),
+  }));
+  const laptop = activeProps.find(cue => cue.name === 'laptop');
+  const book = activeProps.find(cue => cue.name === 'book');
+  const capPath = new Vector3(), capDestination = new Vector3();
+  let capProgress = 0;
   const wrists = rest.map(values => new Vector3(...values));
   const armWeights = [0, 0];
 
@@ -88,6 +97,11 @@ export function buildMotion(rig, props, mask, reduced) {
     blink(quiet || blinkAge > .18 ? 0 : Math.sin(Math.PI * blinkAge / .18));
 
     const pose = poses[section];
+    const education = section === 'education';
+    capProgress = quiet ? Number(education) : clamp(capProgress + (education ? delta / .85 : -delta * 2.5), 0, 1);
+    const liftCap = smoothstep(capProgress, 0, .39);
+    const tossCap = smoothstep(capProgress, .38, 1);
+    const watchCap = quiet || !education ? 0 : smoothstep(capProgress, .38, .66) * (1 - smoothstep(capProgress, .78, 1));
     const breathe = quiet ? 0 : Math.sin(elapsed * 2.15) * .012;
     const sway = quiet ? 0 : Math.sin(elapsed * 1.13) * .021;
     const nod = quiet || reactionAge > .58 ? 0 : Math.sin(Math.PI * reactionAge / .58) * .17;
@@ -95,7 +109,7 @@ export function buildMotion(rig, props, mask, reduced) {
     const blend = (from, to, rate = 10) => quiet ? to : damp(from, to, rate, delta);
     rig.avatar.rotation.y = blend(rig.avatar.rotation.y, pose.turn);
     rig.updateIdle(quiet ? 0 : delta, pose.roll + sway * .42);
-    rig.head.rotation.x = blend(rig.head.rotation.x, pose.pitch + breathe - track.y * .115 + nod);
+    rig.head.rotation.x = blend(rig.head.rotation.x, pose.pitch + breathe - track.y * .115 + nod - watchCap * .20);
     rig.head.rotation.y = blend(rig.head.rotation.y, track.x * .27);
     rig.head.rotation.z = blend(rig.head.rotation.z, -.024 + sway * .7);
 
@@ -103,12 +117,63 @@ export function buildMotion(rig, props, mask, reduced) {
     const wave = section === 'home' && !quiet
       ? smoothstep(waveTime, .02, .38) * (1 - smoothstep(waveTime, 2.12, 2.63))
       : 0;
-    const talk = section === 'about' && !quiet ? Math.max(0, Math.sin(elapsed * 1.14 - .75)) ** 5 : 0;
-    const typing = section === 'projects' && !quiet ? smoothstep(age, .67, 1) : 0;
-    const offer = section === 'contact' && !quiet ? smoothstep(age, .25, .94) : 0;
+    const greet = smoothstep(age, .08, .42) * (1 - smoothstep(age, .74, 1.17));
+    const idleTalk = Math.max(0, Math.sin(elapsed * 1.14 - .75)) ** 5 * smoothstep(age, 1.2, 2);
+    const talk = section === 'about' && !quiet ? Math.max(greet, idleTalk) : 0;
+    // The cap follows the hand out from the side, then arcs onto the head.
+    // Calculate the destination from the current animated head pose.
+    props.cap.visible = capProgress > .025;
+    if (props.cap.visible) {
+      capDestination.copy(capSeat);
+      rig.head.localToWorld(capDestination);
+      rig.spine.worldToLocal(capDestination);
+      capPath.copy(capStash).lerp(capRelease, liftCap).lerp(capDestination, tossCap);
+      capPath.y += tossCap * (1 - tossCap) * 1.6;
+      rig.spine.localToWorld(capPath);
+      rig.head.worldToLocal(capPath);
+      props.cap.position.copy(capPath);
+      props.cap.rotation.set(lerp(-.43, -.065, tossCap), lerp(.61, .04, tossCap), lerp(-.55, .12, tossCap));
+      props.cap.scale.setScalar(lerp(.58, 1, smoothstep(capProgress, 0, .65)));
+    }
+
+    const offer = section === 'contact' && !quiet ? smoothstep(age, .43, .99) : 0;
+    let carried;
+    for (const cue of activeProps) {
+      const shown = section === cue.section;
+      const draw = shown && (quiet || age >= (cue.delay ?? .02));
+      cue.progress = quiet ? Number(draw) : clamp(cue.progress + (draw ? delta / cue.time : -delta * 2.8), 0, 1);
+      const eased = smoothstep(cue.progress, 0, 1);
+      const [x, y, z] = cue.to;
+      cue.offset.set(
+        lerp(cue.from[0], x, eased) - x,
+        lerp(cue.from[1], y, eased) - y + .065 * Math.sin(Math.PI * eased),
+        lerp(cue.from[2], z, eased) - z,
+      );
+      cue.mesh.visible = cue.progress > .025;
+      if (cue.mesh.visible) {
+        cue.mesh.position.set(x, y, z).add(cue.offset);
+        if (cue.name === 'envelope') cue.mesh.position.z += offer * .075;
+        cue.mesh.scale.setScalar(lerp(.56, 1, smoothstep(cue.progress, 0, .72)));
+        const [rx, ry, rz] = cue.angle, close = 1 - eased;
+        cue.mesh.rotation.set(rx - close * .68, ry + close * .54,
+          rz - close * .34 + (cue.name === 'briefcase' ? sway * 1.6 : 0));
+      }
+      if (shown) carried = cue;
+    }
+    props.hinge.rotation.x = lerp(-Math.PI / 2 + .13, .29, smoothstep(laptop.progress, .48, 1));
+    const bookAngle = lerp(1.42, .19, smoothstep(book.progress, .23, .91));
+    props.book.children.forEach((cover, index) => { cover.rotation.z = index === 0 ? -bookAngle : bookAngle; });
+    const typing = section === 'projects' && !quiet ? smoothstep(age, .51, .83) : 0;
+    const useCapHand = education && !quiet ? 1 - smoothstep(capProgress, .41, .88) : 0;
     const mayType = reactionAge < 1.5 ? 1.7 : 1;
     wrists.forEach((wrist, i) => {
       hand.set(...pose.hands[i]);
+      if (carried?.grips.includes(i)) hand.addScaledVector(carried.offset, .77);
+      if (i === 0 && useCapHand > 0) {
+        hand.x = lerp(hand.x, lerp(-.43, -.61, liftCap), useCapHand);
+        hand.y = lerp(hand.y, lerp(-.11, .82, liftCap), useCapHand);
+        hand.z = lerp(hand.z, lerp(.05, .27, liftCap), useCapHand);
+      }
       if (i === 0 && wave) {
         hand.x = lerp(hand.x, -.53 + Math.sin(waveTime * 13) * .11, wave);
         hand.y = lerp(hand.y, .793 + Math.cos(waveTime * 13) * .045, wave);
@@ -127,25 +192,6 @@ export function buildMotion(rig, props, mask, reduced) {
       armWeights[i] = blend(armWeights[i], baseWeight, 11);
       if (armWeights[i] > .001) rig.aimArm(i, wrist, armWeights[i], pose.palms[i] - (i === 0 ? wave * .76 : 0));
     });
-
-    for (const slot of activeProps) {
-      const [forSection,x,y,z,rx,ry,rz] = propSlots[slot.name];
-      const shouldShow = section === forSection && (quiet || age > .16);
-      slot.reveal = quiet ? Number(shouldShow) : damp(slot.reveal, Number(shouldShow), shouldShow ? 6.6 : 9, delta);
-      slot.mesh.visible = slot.reveal > .025;
-      if (!slot.mesh.visible) continue;
-      const reveal = smoothstep(slot.reveal, .02, .97);
-      const hat = slot.name === 'cap';
-      const close = 1 - reveal;
-      slot.mesh.scale.setScalar(lerp(.37, 1, reveal));
-      slot.mesh.position.set(x + close * (hat ? -.16 : -.29),
-        y + close * (hat ? .26 : -.17), z - close * .34);
-      slot.mesh.rotation.set(rx - close * .48, ry + close * .58, rz - close * .24);
-      if (slot.name === 'envelope') slot.mesh.position.z += offer * .075;
-      if (slot.name === 'briefcase') slot.mesh.rotation.z += sway * 1.6;
-    }
-    props.hinge.rotation.x = lerp(-Math.PI / 2 + .13, .29,
-      quiet ? 1 : smoothstep(activeProps[0].reveal, .48, .975));
   }
 
   return { select, react, tick };

@@ -45,6 +45,7 @@ function renderSection() {
   }
   if (current === next) return;
   current = next;
+  plaza.dataset.section = next;
   panels.forEach(panel => { panel.hidden = panel.id !== next; });
   [...navigation, ...menuSections].forEach(link => {
     if (link.hash === '#' + next) link.setAttribute('aria-current', 'location');
@@ -70,7 +71,6 @@ plaza.addEventListener('click', event => {
     const heading = document.getElementById(current).querySelector('h1, h2');
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
-    if (innerWidth <= 800) heading.scrollIntoView({ block: 'nearest' });
   }
 });
 
