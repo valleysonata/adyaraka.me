@@ -11,6 +11,7 @@ import { createFace } from './face.js';
 const ACTIVE_FRAME_INTERVAL = 1000 / 60;
 const IDLE_FRAME_INTERVAL = 1000 / 30;
 const ACTIVE_WINDOW = 2800;
+const FACE_LAYERS = { XluMask: 3, XluNoseLine: 4, XluGlass: 5 };
 
 function addContactShadows(scene) {
   const canvas = document.createElement('canvas');
@@ -42,14 +43,77 @@ function addContactShadows(scene) {
 }
 
 function addLights(scene) {
-  scene.add(new HemisphereLight(0xfffdfa, 0xf3f2f4, 2.08));
-  const key = new DirectionalLight(0xfff4e3, 1.82);
-  key.position.set(-2.9, 3.4, 6.5);
-  const fill = new DirectionalLight(0xfff9f4, .74);
-  fill.position.set(2.7, 1.35, 5.8);
-  const rim = new DirectionalLight(0xf1f5ff, .50);
+  scene.add(new HemisphereLight(0xfff8ee, 0xcab09b, 1.38));
+  const key = new DirectionalLight(0xfff0d3, 2.68);
+  key.position.set(-4.5, 5.1, 6.2);
+  const fill = new DirectionalLight(0xfff5ef, .31);
+  fill.position.set(4.3, 1.2, 5.4);
+  const rim = new DirectionalLight(0xf1f5ff, .43);
   rim.position.set(1.8, 3.8, -4);
   scene.add(key, fill, rim);
+}
+
+function addHairReflection(material) {
+  // The diffuse strip follows the curve of the bangs in the export's
+  // coordinates. Its position shifts with the reflected view direction.
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 hairPosition;');
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nhairPosition = position.xy;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 hairPosition;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      vec3 viewDirection = normalize(vViewPosition);
+      vec3 reflected = reflect(-viewDirection, normal);
+      float across = hairPosition.x / 35.35;
+      float strip = (hairPosition.y - 49.5 - 5.0 * across * across + reflected.y * 3.8) / 8.3;
+      float sheen = exp(-strip * strip) * smoothstep(-.25, .58, normal.z);
+      float rim = 1.0 - smoothstep(.08, .61, dot(normal, viewDirection));
+      rim *= smoothstep(-.28, .54, normal.y + abs(normal.x) * .44);
+      float sideLight = smoothstep(.37, .93, abs(normal.x)) * smoothstep(7.0, 41.0, hairPosition.y);
+      float materialLight = dot(outgoingLight, vec3(.2126, .7152, .0722));
+      float shade = .003 + .3 * materialLight + .060 * sheen + .034 * rim + .016 * sideLight;
+      outgoingLight = vec3(.998, 1.0, 1.018) * shade;
+      #include <opaque_fragment>
+    `);
+  };
+  material.customProgramCacheKey = () => 'plaza-hair-reflection';
+}
+
+function addSkinHighlight(material) {
+  // The soft key shifts the skin from warm amber in shadow to pale gold
+  // toward the light. The reflective lobe also moves with the face.
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      vec3 keyDirection = normalize(vec3(-.51, .52, .68));
+      float keyShade = smoothstep(.2, .84, dot(normal, keyDirection));
+      vec3 reflection = reflect(-keyDirection, normal);
+      float highlight = pow(max(0.0, dot(reflection, normalize(vViewPosition))), 5.0);
+      outgoingLight *= mix(vec3(1.0, .90, .86), vec3(1.04, 1.20, 1.27), keyShade);
+      outgoingLight += diffuseColor.rgb * (.19 * keyShade) + vec3(.050, .052, .036) * highlight;
+      #include <opaque_fragment>
+    `);
+  };
+  material.customProgramCacheKey = () => 'plaza-skin-highlight';
+}
+
+function styleClothes(avatar) {
+  for (const [name, roughness] of [['MaleBody_body', .66], ['MaleBody_leg', .74]]) {
+    const { material } = avatar.getObjectByName(name);
+    material.roughness = roughness;
+    material.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        vec3 viewDirection = normalize(vViewPosition);
+        vec3 reflected = reflect(-viewDirection, normal);
+        vec2 softbox = (reflected.xy - vec2(-.39, .28)) / vec2(.48, .65);
+        float reflection = exp(-dot(softbox, softbox)) * smoothstep(.04, .78, reflected.z);
+        float foldLight = 1.0 - smoothstep(.17, .73, dot(normal, viewDirection));
+        foldLight *= smoothstep(-.58, .76, normal.y - normal.x * .55);
+        float luminance = dot(outgoingLight, vec3(.2126, .7152, .0722));
+        outgoingLight = vec3(.91, .96, 1.06) * (.72 * luminance + .021 * reflection + .012 * foldLight);
+        #include <opaque_fragment>
+      `);
+    };
+    material.customProgramCacheKey = () => 'plaza-cloth-reflection';
+  }
 }
 
 function styleExport(head, renderer) {
@@ -62,19 +126,24 @@ function styleExport(head, renderer) {
     // The export omits glTF's metallic factor, making it default to 1.
     // Re-light the original maps under the brighter Plaza lighting.
     mesh.material.metalness = 0;
-    mesh.material.roughness = mesh.name === 'OpaHair' ? .62 : .84;
-    if (mesh.name === 'OpaHair') mesh.material.color.setHex(0x151517);
+    mesh.material.roughness = .84;
+    if (mesh.name === 'OpaHair') {
+      mesh.material.roughness = .58;
+      mesh.material.color.setHex(0x111114);
+      addHairReflection(mesh.material);
+    }
     if (mesh.material.alphaTest > 0) mesh.material.alphaToCoverage = true;
     if (['OpaFaceline', 'OpaNose', 'OpaForehead'].includes(mesh.name)) {
-      mesh.material.roughness = mesh.name === 'OpaNose' ? .41 : .54;
+      mesh.material.roughness = mesh.name === 'OpaNose' ? .38 : .51;
       const color = mesh.material.color;
       color.r *= 1.02;
-      color.g *= 1.12;
-      color.b *= 1.47;
+      color.g *= 1.17;
+      color.b *= 1.52;
+      addSkinHighlight(mesh.material);
     }
-    if (mesh.name.startsWith('Xlu')) {
-      mesh.renderOrder = mesh.name === 'XluGlass' ? 5 : 3;
-      if (mesh.material.transparent) mesh.material.depthWrite = false;
+    if (mesh.name in FACE_LAYERS) {
+      mesh.renderOrder = FACE_LAYERS[mesh.name];
+      mesh.material.depthWrite = false;
     }
     const { map } = mesh.material;
     if (map) {
@@ -104,6 +173,7 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
       ['body.glb', 'head.glb'].map(file => loader.loadAsync(new URL('./character/' + file, import.meta.url).href)),
     );
     rig = bindBody(scene, body);
+    styleClothes(rig.avatar);
     styleExport(head, renderer);
     rig.head.add(head);
   } catch (error) {
@@ -121,6 +191,7 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
   let section = 'home', lastTime = 0, nextFrame = 0, visible = true, lost = false;
   let activeUntil = performance.now() + ACTIVE_WINDOW, gazePending = false;
   let pixelRatio = 1, maxPixelRatio = 1, expensiveFrames = 0, easyFrames = 0;
+  let width = 0, height = 0, bufferDirty = true;
 
   function engage() {
     const now = performance.now();
@@ -129,7 +200,13 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
   }
 
   function paint(delta = 0) {
-    if (lost) return;
+    if (lost || !width || !height) return;
+    if (bufferDirty) {
+      // Resizing clears the canvas. Change its buffer only when we can draw
+      // the replacement frame immediately.
+      renderer.setDrawingBufferSize(width, height, pixelRatio);
+      bufferDirty = false;
+    }
     if (gazePending) {
       gazePending = false;
       pointer(cursor.x, cursor.y, gaze);
@@ -144,19 +221,22 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
   }
 
   function resize() {
-    const { clientWidth: width, clientHeight: height } = viewport;
-    if (!width || !height) return;
-    const compact = width < 475;
+    const { clientWidth: measuredWidth, clientHeight: measuredHeight } = viewport;
+    if (!measuredWidth || !measuredHeight) return;
+    const compact = measuredWidth < 475;
+    const limit = Math.max(1, Math.min(Math.max(devicePixelRatio, 1.48), compact ? 1.55 : 1.75,
+      Math.sqrt(1_100_000 / (measuredWidth * measuredHeight))));
+    if (measuredWidth === width && measuredHeight === height && limit === maxPixelRatio) return;
+    width = measuredWidth;
+    height = measuredHeight;
     const fit = Math.min(1, (width / height) / .53);
     camera.position.set(.05, compact ? 1.95 : 1.98, (compact ? 6.27 : 5.75) / fit);
     camera.lookAt(0, 1.55, 0);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    maxPixelRatio = Math.max(1, Math.min(Math.max(devicePixelRatio, 1.48), compact ? 1.55 : 1.75,
-      Math.sqrt(1_100_000 / (width * height))));
+    maxPixelRatio = limit;
     pixelRatio = maxPixelRatio;
-    renderer.setPixelRatio(pixelRatio);
-    renderer.setSize(width, height, false);
+    bufferDirty = true;
     if (visible && !document.hidden) paint(reduced.matches ? 0 : .016);
   }
 
@@ -175,7 +255,7 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
       : easyFrames >= 240 ? Math.min(maxPixelRatio, pixelRatio + .15) : pixelRatio;
     if (nextRatio !== pixelRatio) {
       pixelRatio = nextRatio;
-      renderer.setPixelRatio(pixelRatio);
+      bufferDirty = true;
       expensiveFrames = easyFrames = 0;
     }
   }
@@ -204,6 +284,7 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
   });
   canvas.addEventListener('webglcontextrestored', () => {
     lost = false;
+    bufferDirty = true;
     resize();
     updateLoop();
   });

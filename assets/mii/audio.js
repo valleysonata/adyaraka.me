@@ -1,5 +1,5 @@
 const preference = 'plaza-sound';
-const musicSource = new URL('./mii-plaza.mp3', import.meta.url);
+const musicSource = new URL('./mii-plaza.mp3?v=2', import.meta.url);
 
 function readPreference() {
   try { return localStorage.getItem(preference) !== 'off'; }
@@ -24,10 +24,11 @@ export function setupPlazaAudio(plaza, toggle) {
     }
     if (!music) {
       music = new Audio();
-      music.preload = 'none';
+      music.preload = 'auto';
       music.loop = true;
       music.volume = .22;
       music.src = musicSource;
+      music.load();
     }
     if (music.paused) music.play().catch(() => {});
   }

@@ -1,4 +1,4 @@
-import { setupPlazaAudio } from './audio.js?v=3';
+import { setupPlazaAudio } from './audio.js?v=4';
 
 const plaza = document.querySelector('#plaza');
 const panels = [...plaza.querySelectorAll('.plaza-panel')];
@@ -94,7 +94,7 @@ reaction.addEventListener('animationend', event => {
 
 const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
 if (context) {
-  import('./stage.js')
+  import('./stage.js?v=2')
     .then(({ mountMii }) => mountMii({
       canvas, context, viewport, reduced: reduce,
       onReaction(kind) { if (reaction.dataset.kind !== kind) reaction.dataset.kind = kind; },
