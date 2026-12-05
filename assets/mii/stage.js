@@ -8,7 +8,9 @@ import { bindBody, HEAD_SCALE } from './official-rig.js';
 import { buildMotion } from './motion.js';
 import { createFace } from './face.js';
 
-const FRAME_INTERVAL = 1000 / 60;
+const ACTIVE_FRAME_INTERVAL = 1000 / 60;
+const IDLE_FRAME_INTERVAL = 1000 / 30;
+const ACTIVE_WINDOW = 2800;
 
 function addContactShadows(scene) {
   const canvas = document.createElement('canvas');
@@ -40,10 +42,10 @@ function addContactShadows(scene) {
 }
 
 function addLights(scene) {
-  scene.add(new HemisphereLight(0xfffdfa, 0xf3f2f4, 2.25));
-  const key = new DirectionalLight(0xfffbf7, 1.53);
-  key.position.set(-2.7, 3.6, 6.5);
-  const fill = new DirectionalLight(0xfff9f4, .83);
+  scene.add(new HemisphereLight(0xfffdfa, 0xf3f2f4, 2.08));
+  const key = new DirectionalLight(0xfff4e3, 1.82);
+  key.position.set(-2.9, 3.4, 6.5);
+  const fill = new DirectionalLight(0xfff9f4, .74);
   fill.position.set(2.7, 1.35, 5.8);
   const rim = new DirectionalLight(0xf1f5ff, .50);
   rim.position.set(1.8, 3.8, -4);
@@ -64,6 +66,7 @@ function styleExport(head, renderer) {
     if (mesh.name === 'OpaHair') mesh.material.color.setHex(0x151517);
     if (mesh.material.alphaTest > 0) mesh.material.alphaToCoverage = true;
     if (['OpaFaceline', 'OpaNose', 'OpaForehead'].includes(mesh.name)) {
+      mesh.material.roughness = mesh.name === 'OpaNose' ? .41 : .54;
       const color = mesh.material.color;
       color.r *= 1.02;
       color.g *= 1.12;
@@ -83,7 +86,7 @@ function styleExport(head, renderer) {
   });
 }
 
-export async function mountMii({ canvas, context, viewport, reduced, downloadResume, onFallback, onReaction }) {
+export async function mountMii({ canvas, context, viewport, reduced, downloadResume, onReaction }) {
   const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = SRGBColorSpace;
@@ -98,7 +101,7 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
   try {
     const loader = new GLTFLoader();
     const [body, { scene: head }] = await Promise.all(
-      ['body.glb', 'head.glb'].map(file => loader.loadAsync(new URL('./local/' + file, import.meta.url).href)),
+      ['body.glb', 'head.glb'].map(file => loader.loadAsync(new URL('./character/' + file, import.meta.url).href)),
     );
     rig = bindBody(scene, body);
     styleExport(head, renderer);
@@ -111,14 +114,27 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
   const face = createFace(rig.head.getObjectByName('XluMask'), renderer);
   const motion = buildMotion(rig, props, face, reduced, onReaction);
   const gaze = new Vector2();
+  const cursor = new Vector2();
   const ndc = new Vector2();
   const ray = new Raycaster();
   const resume = props.document;
   let section = 'home', lastTime = 0, nextFrame = 0, visible = true, lost = false;
+  let activeUntil = performance.now() + ACTIVE_WINDOW, gazePending = false;
   let pixelRatio = 1, maxPixelRatio = 1, expensiveFrames = 0, easyFrames = 0;
+
+  function engage() {
+    const now = performance.now();
+    if (now >= activeUntil) nextFrame = 0;
+    activeUntil = now + ACTIVE_WINDOW;
+  }
 
   function paint(delta = 0) {
     if (lost) return;
+    if (gazePending) {
+      gazePending = false;
+      pointer(cursor.x, cursor.y, gaze);
+      gaze.clampScalar(-1, 1);
+    }
     motion.tick(delta, gaze);
     renderer.render(scene, camera);
     if (viewport.dataset.renderer !== 'webgl') {
@@ -141,17 +157,18 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     pixelRatio = maxPixelRatio;
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
-    paint(reduced.matches ? 0 : .016);
+    if (visible && !document.hidden) paint(reduced.matches ? 0 : .016);
   }
 
   function frame(now) {
     if (now + 1 < nextFrame) return;
-    const gap = lastTime ? now - lastTime : FRAME_INTERVAL;
-    nextFrame = Math.max(nextFrame + FRAME_INTERVAL, now - 1);
+    const interval = now < activeUntil ? ACTIVE_FRAME_INTERVAL : IDLE_FRAME_INTERVAL;
+    const gap = lastTime ? now - lastTime : interval;
+    nextFrame = nextFrame ? Math.max(nextFrame + interval, now - 1) : now + interval;
     lastTime = now;
     const started = performance.now();
     paint(Math.min(gap / 1000, .05));
-    const busy = performance.now() - started > 11 || gap > 24;
+    const busy = performance.now() - started > 11 || gap > interval * 1.5;
     expensiveFrames = busy ? expensiveFrames + 1 : Math.max(0, expensiveFrames - 1);
     easyFrames = busy ? 0 : easyFrames + 1;
     const nextRatio = expensiveFrames >= 12 ? Math.max(1, pixelRatio - .15)
@@ -182,8 +199,7 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     event.preventDefault();
     lost = true;
     canvas.hidden = true;
-    viewport.dataset.renderer = 'unavailable';
-    onFallback();
+    viewport.dataset.renderer = 'poster';
     updateLoop();
   });
   canvas.addEventListener('webglcontextrestored', () => {
@@ -192,31 +208,37 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     updateLoop();
   });
 
-  function pointer(event, output) {
-    const rect = canvas.getBoundingClientRect();
-    output.set(((event.clientX - rect.left) / rect.width) * 2 - 1,
-      1 - ((event.clientY - rect.top) / rect.height) * 2);
+  function pointer(x, y, output) {
+    const rect = viewport.getBoundingClientRect();
+    output.set(((x - rect.left) / rect.width) * 2 - 1,
+      1 - ((y - rect.top) / rect.height) * 2);
   }
   function hit(object, event) {
-    pointer(event, ndc);
+    pointer(event.clientX, event.clientY, ndc);
     ray.setFromCamera(ndc, camera);
     return ray.intersectObject(object, true).length > 0;
   }
   window.addEventListener('pointermove', event => {
     if (!visible || reduced.matches || event.pointerType === 'touch') return;
     motion.activity();
-    pointer(event, gaze);
-    gaze.clampScalar(-1, 1);
+    if (section === 'home' || section === 'about') {
+      cursor.set(event.clientX, event.clientY);
+      gazePending = true;
+      engage();
+    }
   }, { passive: true });
   window.addEventListener('pointerout', event => {
-    if (event.relatedTarget === null) gaze.set(0, 0);
-  }, { passive: true });
-  canvas.addEventListener('pointermove', event => {
-    canvas.toggleAttribute('data-point', section === 'resume' && resume.visible && hit(resume, event));
+    if (event.relatedTarget === null) {
+      gazePending = false;
+      gaze.set(0, 0);
+    }
   }, { passive: true });
   canvas.addEventListener('click', event => {
     if (section === 'resume' && resume.visible && hit(resume, event)) downloadResume();
-    else if (hit(rig.avatar, event)) motion.react();
+    else if (hit(rig.avatar, event)) {
+      engage();
+      motion.react();
+    }
   });
 
   resize();
@@ -228,11 +250,7 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     select(next) {
       section = next;
       motion.select(next);
-      canvas.removeAttribute('data-point');
-      updateLoop();
-    },
-    react() {
-      motion.react();
+      engage();
       updateLoop();
     },
   };
