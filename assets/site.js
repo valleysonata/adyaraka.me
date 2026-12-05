@@ -94,6 +94,7 @@ if (portraitControl) {
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver(entries => {
       visible = entries[0].isIntersecting;
+      if (visible) measureCharacters();
       update();
     });
     observer.observe(portraitControl);

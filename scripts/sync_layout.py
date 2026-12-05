@@ -90,8 +90,10 @@ def sync():
         active = '/research/' if name.startswith('research/') else '/' + name.removesuffix('.html')
         if name == 'index.html':
             active = '/'
-        header = template.replace(f'href="{active}"', f'href="{active}" aria-current="page"', 1)
-        if '<!-- site-header:start -->' in source:
+        header = template.replace(f'<a href="{active}"', f'<a href="{active}" aria-current="page"', 1)
+        if name == 'index.html':
+            pass
+        elif '<!-- site-header:start -->' in source:
             source = re.sub(r'<!-- site-header:start -->.*?<!-- site-header:end -->', lambda _: header, source, flags=re.S)
         else:
             source = source.replace('<body>', '<body>\n'+header, 1)
@@ -103,26 +105,8 @@ def sync():
             source = re.sub(r'(/assets/'+re.escape(asset)+r')(?:\?v=[a-f0-9]+)?(?=")',
                             lambda m: m[1]+'?v='+version, source)
         if name == 'index.html':
-            source = source.replace('<body>', '<body class="home-page">', 1)
-            # Inline the original characters so interactions can edit real text.
-            art = (ROOT/'assets/ascii-art.svg').read_text(encoding='utf-8')
-            characters = re.search(r'<text\b.*?</text>', art, re.S)[0]
-            source = re.sub(r'(<g id="portrait-characters"[^>]*>).*?</g>',
-                            lambda m: m[1]+characters+'</g>', source, flags=re.S)
-
-            source = re.sub(r'\s*<nav class="hero-links".*?</nav>', '', source, flags=re.S)
-            source = re.sub(r'\s*<div class="np-embed-wrap">.*?</div>', '', source, flags=re.S)
-            source = re.sub(r'\s*\.np-embed[^\n]*', '', source)
-            section = '<!-- home-work:start -->\n' + github_activity() + f'''
-<section class="home-section" aria-labelledby="featured-title">
-  <div class="home-section-heading reveal"><h2 id="featured-title">Featured Projects</h2><a href="/projects">View all projects</a></div>
-  <div class="featured-grid">{featured_projects()}</div>
-</section>
-<!-- home-work:end -->'''
-            if '<!-- home-work:start -->' in source:
-                source = re.sub(r'<!-- home-work:start -->.*?<!-- home-work:end -->', lambda _: section, source, flags=re.S)
-            else:
-                source = source.replace('    <footer', section+'\n\n    <footer', 1)
+            section = '<!-- plaza-github:start -->\n' + github_activity() + '\n<!-- plaza-github:end -->'
+            source = re.sub(r'<!-- plaza-github:start -->.*?<!-- plaza-github:end -->', lambda _: section, source, flags=re.S)
         path.write_text(source, encoding='utf-8', newline='\n')
     research_css = ROOT/'assets/research.css'
     research_css.write_text(clean_css(research_css.read_text(encoding='utf-8')), encoding='utf-8')
