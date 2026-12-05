@@ -1,7 +1,7 @@
 <img width="1917" height="906" alt="image" src="https://github.com/user-attachments/assets/7da3d32b-783f-4571-8525-412a769be511" />
 
 
-# Personal Plaza is an unofficial, fan-inspired personal portfolio influenced by the Nintendo Wii and Mii Channel. It is not affiliated with, endorsed by, or sponsored by Nintendo. All third-party intellectual property belongs to its respective owners.
+Personal Plaza is an unofficial, fan-inspired personal portfolio influenced by the Nintendo Wii and Mii Channel. It is not affiliated with, endorsed by, or sponsored by Nintendo. All third-party intellectual property belongs to its respective owners.
 
 
 
