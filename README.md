@@ -1,6 +1,7 @@
-<img width="1917" height="906" alt="image" src="https://github.com/user-attachments/assets/55d0e7b6-eafa-4185-b721-8a661d604a1b" />
+<img width="1917" height="906" alt="image" src="https://github.com/user-attachments/assets/7da3d32b-783f-4571-8525-412a769be511" />
 
-Personal portfolio built with static HTML, CSS and JavaScript. The Plaza is the homepage. The contribution calendar is under Open Source. The direct About, Projects, Research and News URLs still work.
+
+Personal Plaza is an unofficial, fan-inspired personal portfolio influenced by the Nintendo Wii and Mii Channel. It is not affiliated with, endorsed by, or sponsored by Nintendo. All third-party intellectual property belongs to its respective owners.
 
 ## Local preview
 
@@ -16,3 +17,5 @@ Choose a section to change the Mii’s pose. Move the pointer around Home to cha
 - npm run lint checks the authored JavaScript syntax.
 - python scripts/check_site.py checks the routes, original homepage content and contribution calendar.
 - python scripts/check_research.py checks the research publication, links and original PDF.
+
+
