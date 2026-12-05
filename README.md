@@ -1,4 +1,4 @@
-# adyaraka.me
+<img width="1917" height="906" alt="image" src="https://github.com/user-attachments/assets/55d0e7b6-eafa-4185-b721-8a661d604a1b" />
 
 Personal portfolio built with static HTML, CSS and JavaScript. The Plaza is the homepage. The contribution calendar is under Open Source. The direct About, Projects, Research and News URLs still work.
 
