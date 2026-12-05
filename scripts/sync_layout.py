@@ -77,8 +77,9 @@ def github_activity():
 
 def sync():
     template = (ROOT/'templates/header.html').read_text(encoding='utf-8').strip()
-    versions = {name: asset_version(name) for name in ('site.css', 'site.js', 'mii/plaza.css', 'mii/plaza.js')}
-    favicon = f'<link rel="icon" type="image/svg+xml" href="/assets/{BRAND_ICON}?v={asset_version(BRAND_ICON)}">'
+    versions = {name: asset_version(name)
+                for name in ('site.css', 'site.js', 'mii/plaza.css', 'mii/plaza.js', BRAND_ICON)}
+    favicon = f'<link rel="icon" type="image/svg+xml" href="/assets/{BRAND_ICON}?v={versions[BRAND_ICON]}">'
     for name in PAGES:
         path = ROOT/name
         source = path.read_text(encoding='utf-8')

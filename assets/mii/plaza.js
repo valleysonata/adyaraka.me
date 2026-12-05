@@ -1,4 +1,4 @@
-import { setupPlazaAudio } from './audio.js?v=2';
+import { setupPlazaAudio } from './audio.js?v=3';
 
 const plaza = document.querySelector('#plaza');
 const panels = [...plaza.querySelectorAll('.plaza-panel')];
@@ -14,9 +14,7 @@ const navigation = [...nav.querySelectorAll('a')];
 const menuSections = [...menu.querySelectorAll('a[href^="#"]')];
 const sound = plaza.querySelector('.plaza-sound');
 
-const localMusic = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) &&
-  new URLSearchParams(location.search).get('mii') === 'local';
-setupPlazaAudio(plaza, sound, localMusic);
+setupPlazaAudio(plaza, sound);
 let current, mii;
 
 function renderSection() {
@@ -90,7 +88,9 @@ document.addEventListener('pointerdown', event => {
   }
 });
 
-reaction.addEventListener('animationend', () => { delete reaction.dataset.kind; });
+reaction.addEventListener('animationend', event => {
+  if (event.target === reaction) delete reaction.dataset.kind;
+});
 
 const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
 if (context) {

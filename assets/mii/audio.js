@@ -1,12 +1,12 @@
 const preference = 'plaza-sound';
-const plazaTheme = new URL('./plaza-theme.mp3', import.meta.url);
+const musicSource = new URL('./mii-plaza.mp3', import.meta.url);
 
 function readPreference() {
   try { return localStorage.getItem(preference) !== 'off'; }
   catch { return true; }
 }
 
-export function setupPlazaAudio(plaza, toggle, localPreview) {
+export function setupPlazaAudio(plaza, toggle) {
   let enabled = readPreference();
   let context, music;
   const label = toggle.querySelector('span');
@@ -26,12 +26,8 @@ export function setupPlazaAudio(plaza, toggle, localPreview) {
       music = new Audio();
       music.preload = 'none';
       music.loop = true;
-      music.volume = localPreview ? .22 : .20;
-      music.src = localPreview ? new URL('./local/mii-plaza.mp3', import.meta.url) : plazaTheme;
-      if (localPreview) music.addEventListener('error', () => {
-        music.src = plazaTheme;
-        syncMusic();
-      }, { once: true });
+      music.volume = .22;
+      music.src = musicSource;
     }
     if (music.paused) music.play().catch(() => {});
   }

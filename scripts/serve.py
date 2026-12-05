@@ -19,5 +19,5 @@ if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     handler = partial(PortfolioHandler, directory=str(root))
     with ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:
-        print(f"Portfolio preview at http://127.0.0.1:{args.port}/?mii=local", flush=True)
+        print(f"Portfolio preview at http://127.0.0.1:{args.port}/", flush=True)
         server.serve_forever()

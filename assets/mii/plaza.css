@@ -70,6 +70,19 @@
   color: #d9f3eb; stroke-width: 50; opacity: .85;
 }
 .plaza-room > svg path + path { stroke: #def3eb; stroke-width: 33; }
+@media (prefers-reduced-motion: no-preference) {
+  .plaza-room > svg path {
+    --wave-x: 14px; --wave-y: -5px;
+    animation: plaza-wave-drift 18s ease-in-out infinite alternate;
+  }
+  .plaza-room > svg path + path {
+    --wave-x: -12px; --wave-y: 7px;
+    animation-duration: 24s; animation-delay: -6s;
+  }
+}
+@keyframes plaza-wave-drift {
+  to { transform: translate(var(--wave-x), var(--wave-y)); }
+}
 .plaza-room::after {
   --tile-width: 6.6%;
   --tile-height: 104px;
@@ -383,9 +396,25 @@
 .plaza-reaction[data-kind="spark"] .plaza-sparkles { display: block; stroke: #3aafba; stroke-width: 7; }
 .plaza-reaction[data-kind="wonder"] .plaza-wonder,
 .plaza-reaction[data-kind="sleep"] .plaza-sleep { display: block; font-weight: 700; font-size: clamp(24px, 3vw, 46px); line-height: 1; }
-.plaza-sleep { color: #357d99; letter-spacing: .08em; }
+.plaza-sleep { position: absolute; inset: 0; color: #357d99; }
+.plaza-sleep span {
+  --rise-x: 19px;
+  position: absolute; left: 7%; bottom: 8%; font-size: .55em; opacity: 0;
+  animation: plaza-sleep-particle 1.28s ease-out both;
+}
+.plaza-sleep span:nth-child(2) {
+  --rise-x: 30px; left: 26%; font-size: .72em; animation-delay: .2s;
+}
+.plaza-sleep span:nth-child(3) {
+  --rise-x: 41px; left: 47%; font-size: .9em; animation-delay: .43s;
+}
 .plaza-reaction[data-kind] { animation: plaza-emote .88s ease-out both; }
-.plaza-reaction[data-kind="sleep"] { animation-duration: 1.7s; }
+.plaza-reaction[data-kind="sleep"] { animation-duration: 1.85s; }
+@keyframes plaza-sleep-particle {
+  0% { opacity: 0; transform: translate(0, 6px) scale(.7); }
+  22%, 72% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--rise-x), -34px) scale(1.05); }
+}
 @keyframes plaza-emote {
   0% { opacity: 0; transform: translateY(7px) scale(.82); }
   20%, 70% { opacity: 1; }
