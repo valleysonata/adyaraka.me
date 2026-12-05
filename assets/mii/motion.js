@@ -1,4 +1,4 @@
-import { MathUtils, TextureSource, Vector3 } from './vendor/three.js';
+import { MathUtils, Vector3 } from './vendor/three.js';
 
 const { clamp, damp, lerp, smoothstep } = MathUtils;
 const hand = new Vector3();
@@ -28,42 +28,16 @@ const capSeat = new Vector3(0, 1.65, -.115);
 const capStash = new Vector3(-.53, -.13, .05);
 const capRelease = new Vector3(-.70, .90, .30);
 
-function blinkController(mask) {
-  const original = mask.material.map;
-  const image = original.image;
-  const face = window.document.createElement('canvas');
-  face.width = image.width;
-  face.height = image.height;
-  const context = face.getContext('2d');
-  let last = 0;
-  // The export bakes eyebrows, eyes, and mouth into one sheet. Compress only
-  // the eye bands vertically; the original face map is used between blinks.
-  const blinkTexture = original.clone();
-  blinkTexture.source = new TextureSource(face);
-  return amount => {
-    const step = Math.round(amount * 5);
-    if (step === last) return;
-    last = step;
-    if (!step) {
-      mask.material.map = original;
-      return;
-    }
-    context.clearRect(0, 0, face.width, face.height);
-    context.drawImage(image, 0, 0);
-    for (const x of [154, 277]) {
-      context.clearRect(x, 237, 109, 63);
-      const height = Math.round(63 - step * 11.4);
-      context.drawImage(image, x, 237, 109, 63, x, 266 - height / 2, 109, height);
-    }
-    blinkTexture.needsUpdate = true;
-    mask.material.map = blinkTexture;
-  };
-}
+const sectionFaces = {
+  about: 'cheerful', projects: 'focused', education: 'thoughtful', experience: 'confident',
+  'open-source': 'excited', contact: 'welcoming', resume: 'calm',
+};
+const still = { x: 0, y: 0 };
 
-export function buildMotion(rig, props, mask, reduced) {
+export function buildMotion(rig, props, face, reduced, onReaction) {
   let section = 'home', elapsed = 0, age = 0, reactionAge = Infinity;
-  let nextBlink = 3.1, blinkAge = Infinity;
-  const blink = blinkController(mask);
+  let nextBlink = 3.3, blinkAge = Infinity, lastActivity = 0;
+  let waveShown = false, sectionEffect = false, dozing = false;
   const activeProps = Object.entries(propCues).map(([name, cue]) => ({
     ...cue, name, mesh: props[name], progress: 0, offset: new Vector3(),
   }));
@@ -73,16 +47,26 @@ export function buildMotion(rig, props, mask, reduced) {
   let capProgress = 0;
   const wrists = rest.map(values => new Vector3(...values));
   const armWeights = [0, 0];
+  const wristRolls = [0, 0];
 
   function select(next) {
     if (section === next) return;
     section = next;
     age = 0;
+    lastActivity = elapsed;
+    waveShown = section !== 'home';
+    sectionEffect = false;
+    dozing = false;
   }
 
   function react() {
     reactionAge = 0;
+    lastActivity = elapsed;
+    if (section === 'home') waveShown = false;
+    else if (!reduced.matches) onReaction('spark');
   }
+
+  function activity() { lastActivity = elapsed; }
 
   function tick(delta, gaze) {
     elapsed += delta;
@@ -94,7 +78,12 @@ export function buildMotion(rig, props, mask, reduced) {
       blinkAge = 0;
       nextBlink = elapsed + 3.5 + Math.random() * 2.8;
     }
-    blink(quiet || blinkAge > .18 ? 0 : Math.sin(Math.PI * blinkAge / .18));
+    const blink = quiet || blinkAge > .18 ? 0 : Math.sin(Math.PI * blinkAge / .18);
+    const idle = elapsed - lastActivity;
+    const idlePhase = Math.max(0, idle - 8) % 12;
+    const gettingSleepy = !quiet && section === 'home' && age > 7 && idle >= 8 && idlePhase < 3;
+    if (gettingSleepy && !dozing) onReaction('sleep');
+    dozing = gettingSleepy;
 
     const pose = poses[section];
     const education = section === 'education';
@@ -105,18 +94,33 @@ export function buildMotion(rig, props, mask, reduced) {
     const breathe = quiet ? 0 : Math.sin(elapsed * 2.15) * .012;
     const sway = quiet ? 0 : Math.sin(elapsed * 1.13) * .021;
     const nod = quiet || reactionAge > .58 ? 0 : Math.sin(Math.PI * reactionAge / .58) * .17;
-    const track = !quiet && (section === 'home' || section === 'about') ? gaze : { x: 0, y: 0 };
+    const track = !quiet && (section === 'home' || section === 'about') ? gaze : still;
     const blend = (from, to, rate = 10) => quiet ? to : damp(from, to, rate, delta);
     rig.avatar.rotation.y = blend(rig.avatar.rotation.y, pose.turn);
     rig.updateIdle(quiet ? 0 : delta, pose.roll + sway * .42);
-    rig.head.rotation.x = blend(rig.head.rotation.x, pose.pitch + breathe - track.y * .115 + nod - watchCap * .20);
+    rig.head.rotation.x = blend(rig.head.rotation.x, pose.pitch + breathe - track.y * .115 + nod - watchCap * .20 + (dozing ? .115 : 0));
     rig.head.rotation.y = blend(rig.head.rotation.y, track.x * .27);
-    rig.head.rotation.z = blend(rig.head.rotation.z, -.024 + sway * .7);
+    rig.head.rotation.z = blend(rig.head.rotation.z, -.024 + sway * .7 + (dozing ? -.06 : track.x * .035));
 
     const waveTime = Math.min(age, reactionAge);
     const wave = section === 'home' && !quiet
-      ? smoothstep(waveTime, .02, .38) * (1 - smoothstep(waveTime, 2.12, 2.63))
+      ? smoothstep(waveTime, .10, .55) * (1 - smoothstep(waveTime, 1.80, 2.22))
       : 0;
+    const waveSwing = Math.sin((waveTime - .56) * 13) *
+      smoothstep(waveTime, .47, .73) * (1 - smoothstep(waveTime, 1.59, 1.90));
+    if (wave > .86 && !waveShown) {
+      waveShown = true;
+      onReaction('wave');
+    } else if (!quiet && !sectionEffect && age > .38) {
+      sectionEffect = true;
+      if (education) onReaction('wonder');
+      if (section === 'open-source') onReaction('spark');
+    }
+    const expression = section === 'home'
+      ? dozing ? 'sleepy' : age > 7 && wave > .45 ? 'smile' : 'neutral'
+      : sectionFaces[section];
+    const slowRest = dozing ? smoothstep(idlePhase, .45, 1.2) * (1 - smoothstep(idlePhase, 2, 2.75)) : 0;
+    face.update(expression, Math.max(blink, slowRest), delta, quiet);
     const greet = smoothstep(age, .08, .42) * (1 - smoothstep(age, .74, 1.17));
     const idleTalk = Math.max(0, Math.sin(elapsed * 1.14 - .75)) ** 5 * smoothstep(age, 1.2, 2);
     const talk = section === 'about' && !quiet ? Math.max(greet, idleTalk) : 0;
@@ -133,7 +137,7 @@ export function buildMotion(rig, props, mask, reduced) {
       rig.head.worldToLocal(capPath);
       props.cap.position.copy(capPath);
       props.cap.rotation.set(lerp(-.43, -.065, tossCap), lerp(.61, .04, tossCap), lerp(-.55, .12, tossCap));
-      props.cap.scale.setScalar(lerp(.58, 1, smoothstep(capProgress, 0, .65)));
+      props.cap.scale.setScalar(lerp(.14, 1, smoothstep(capProgress, 0, .65)));
     }
 
     const offer = section === 'contact' && !quiet ? smoothstep(age, .43, .99) : 0;
@@ -153,7 +157,7 @@ export function buildMotion(rig, props, mask, reduced) {
       if (cue.mesh.visible) {
         cue.mesh.position.set(x, y, z).add(cue.offset);
         if (cue.name === 'envelope') cue.mesh.position.z += offer * .075;
-        cue.mesh.scale.setScalar(lerp(.56, 1, smoothstep(cue.progress, 0, .72)));
+        cue.mesh.scale.setScalar(lerp(.14, 1, smoothstep(cue.progress, 0, .72)));
         const [rx, ry, rz] = cue.angle, close = 1 - eased;
         cue.mesh.rotation.set(rx - close * .68, ry + close * .54,
           rz - close * .34 + (cue.name === 'briefcase' ? sway * 1.6 : 0));
@@ -175,9 +179,9 @@ export function buildMotion(rig, props, mask, reduced) {
         hand.z = lerp(hand.z, lerp(.05, .27, liftCap), useCapHand);
       }
       if (i === 0 && wave) {
-        hand.x = lerp(hand.x, -.53 + Math.sin(waveTime * 13) * .11, wave);
-        hand.y = lerp(hand.y, .793 + Math.cos(waveTime * 13) * .045, wave);
-        hand.z = lerp(hand.z, .19, wave);
+        hand.x = lerp(hand.x, -.84 + waveSwing * .072, wave);
+        hand.y = lerp(hand.y, .94 + waveSwing * .054, wave);
+        hand.z = lerp(hand.z, .26 + waveSwing * .04, wave);
       }
       if (i === 1 && talk) {
         hand.y += talk * .28;
@@ -190,9 +194,11 @@ export function buildMotion(rig, props, mask, reduced) {
       wrist.set(blend(wrist.x, hand.x, 13), blend(wrist.y, hand.y, 16), blend(wrist.z, hand.z, 13));
       const baseWeight = section === 'home' ? (i === 0 ? wave : 0) : section === 'about' ? .45 + talk * .55 : 1;
       armWeights[i] = blend(armWeights[i], baseWeight, 11);
-      if (armWeights[i] > .001) rig.aimArm(i, wrist, armWeights[i], pose.palms[i] - (i === 0 ? wave * .76 : 0));
+      const wristRoll = pose.palms[i] - (i === 0 ? wave * (.48 + waveSwing * .48) : 0);
+      wristRolls[i] = blend(wristRolls[i], wristRoll, 14);
+      if (armWeights[i] > .001) rig.aimArm(i, wrist, armWeights[i], wristRolls[i]);
     });
   }
 
-  return { select, react, tick };
+  return { select, react, activity, tick };
 }

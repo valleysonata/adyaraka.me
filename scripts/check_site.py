@@ -6,7 +6,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
-from sync_layout import PAGES, featured_projects
+from sync_layout import PAGES
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,8 +47,11 @@ def check(base_url=None):
     for name in PAGES:
         source = read(name)
         page = Page(source)
-        assert page.headers == 1, name
-        assert all(link in page.links for link in ['/', '/about', '/projects', '/research/', '/news', *social]), name
+        assert page.headers == int(name != 'index.html'), name
+        required = ['/about', '/projects', *social]
+        if name != 'index.html':
+            required.append('/')
+        assert all(link in page.links for link in required), name
         assert source.count('/assets/site.css') == 1
         assert source.count('/assets/site.js') == 1
         for asset in ('site.css', 'site.js'):
@@ -56,24 +59,14 @@ def check(base_url=None):
             assert f'/assets/{asset}?v={digest}' in source, f'{name}: unversioned or mismatched {asset}'
         assert '<nav class="mac-nav' not in source
     home = read('index.html')
-    assert 'open.spotify.com' not in home and 'np-embed' not in home
-    assert '<h2 class="bio-header">A little about me.</h2>' in home
-    assert 'assets/ascii-art.svg' in home
-    assert 'class="hero-portrait"' in home
-    assert 'class="hero-socials"' in home
-    icons = home.split('<nav class="hero-socials"')[1].split('</nav>')[0]
-    assert icons.count('width="22" height="22"') == 4, 'SVG fallback sizes missing'
+    assert 'Classic portfolio view' not in home
+    assert 'class="plaza-calendar"' in home
+    assert home.index('id="open-source"') < home.index('id="github-title"') < home.index('id="contact"')
     assert 'assets/favicon.svg?v=' in home
     favicon = ET.fromstring(read('assets/favicon.svg'))
     embedded = favicon.find('{http://www.w3.org/2000/svg}image')
     assert embedded is not None and embedded.get('href').startswith('data:image/')
-    assert 'assets/retro-computer.gif' not in home
     assert (ROOT/'assets/BH_Accretion_Disk_Sim_360_1080.webm').is_file()
-    assert "hint.remove()" not in home
-    assert 'class="github-profile"' in home
-    assert 'Computer Science @ NYCU' in home
-    assert home.index('bio-header') < home.index('id="github-title"') < home.index('id="featured-title"') < home.index('<footer')
-    assert featured_projects() in home
     snapshot = json.loads(read('assets/github-contributions.json'))
     days = [day for week in snapshot['weeks'] for day in week['contributionDays']]
     rendered = Page(home).days
@@ -84,7 +77,7 @@ def check(base_url=None):
     assert snapshot['source'] == 'https://api.github.com/graphql'
     assert '.site-header' in read('assets/site.css')
     assert 'github-calendar' in read('assets/site.js')
-    print('PASS: six static headers and existing links; hero/ASCII preserved; Spotify absent; project reuse; real calendar snapshot/render integrity.')
+    print('PASS: Plaza and five shared headers; existing links and assets; contribution calendar matches the GitHub snapshot.')
 
 
 if __name__ == '__main__':

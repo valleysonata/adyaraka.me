@@ -1,50 +1,56 @@
 import {
-  CanvasTexture, DirectionalLight, GLTFLoader, HemisphereLight,
-  Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, Scene,
+  CanvasTexture, DirectionalLight, GLTFLoader, HemisphereLight, LinearMipmapLinearFilter,
+  Mesh, MeshBasicMaterial, NeutralToneMapping, PerspectiveCamera, PlaneGeometry, Raycaster, Scene,
   SRGBColorSpace, Vector2, WebGLRenderer,
 } from './vendor/three.js';
 import { buildProps } from './props.js';
 import { bindBody, HEAD_SCALE } from './official-rig.js';
 import { buildMotion } from './motion.js';
+import { createFace } from './face.js';
+
+const FRAME_INTERVAL = 1000 / 60;
 
 function addContactShadows(scene) {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
+  canvas.width = 256;
+  canvas.height = 128;
   const context = canvas.getContext('2d');
-  const gradient = context.createRadialGradient(64, 64, 2, 64, 64, 64);
-  gradient.addColorStop(0, 'rgba(50,58,72,.72)');
-  gradient.addColorStop(.55, 'rgba(50,58,72,.47)');
-  gradient.addColorStop(.87, 'rgba(50,58,72,.18)');
-  gradient.addColorStop(1, 'rgba(50,58,72,0)');
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, 128, 128);
+  for (const [x, y, rx, ry, opacity] of [
+    [128, 67, 119, 56, .36], [107, 57, 32, 29, .35], [149, 57, 32, 29, .35],
+  ]) {
+    context.save();
+    context.translate(x, y);
+    context.scale(rx, ry);
+    const gradient = context.createRadialGradient(0, 0, .05, 0, 0, 1);
+    gradient.addColorStop(0, `rgba(50,58,72,${opacity})`);
+    gradient.addColorStop(.52, `rgba(50,58,72,${opacity * .56})`);
+    gradient.addColorStop(1, 'rgba(50,58,72,0)');
+    context.fillStyle = gradient;
+    context.fillRect(-1, -1, 2, 2);
+    context.restore();
+  }
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
-  const plane = new PlaneGeometry(2, 2);
-  for (const [x,z,wide,deep,opacity,angle] of [
-    [-.13,.08,.21,.29,.35,0],[.13,.08,.21,.29,.35,0],[0,-.045,.80,.50,.46,0],
-  ]) {
-    const shadow = new Mesh(plane, new MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false }));
-    shadow.position.set(x, .008, z);
-    shadow.rotation.set(-Math.PI / 2, 0, angle);
-    shadow.scale.set(wide, deep, 1);
-    shadow.renderOrder = 2;
-    scene.add(shadow);
-  }
+  const shadow = new Mesh(new PlaneGeometry(1.64, .94),
+    new MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }));
+  shadow.position.set(0, .008, .02);
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.renderOrder = 2;
+  scene.add(shadow);
 }
 
 function addLights(scene) {
-  scene.add(new HemisphereLight(0xfffdfa, 0xebedf1, 2.05));
-  const key = new DirectionalLight(0xfffaf4, 1.66);
-  key.position.set(-3.6, 4.6, 5.4);
-  const fill = new DirectionalLight(0xfffaf7, .61);
-  fill.position.set(3.2, 1.55, 5.2);
-  const rim = new DirectionalLight(0xeff4ff, .48);
+  scene.add(new HemisphereLight(0xfffdfa, 0xf3f2f4, 2.25));
+  const key = new DirectionalLight(0xfffbf7, 1.53);
+  key.position.set(-2.7, 3.6, 6.5);
+  const fill = new DirectionalLight(0xfff9f4, .83);
+  fill.position.set(2.7, 1.35, 5.8);
+  const rim = new DirectionalLight(0xf1f5ff, .50);
   rim.position.set(1.8, 3.8, -4);
   scene.add(key, fill, rim);
 }
 
-function styleExport(head) {
+function styleExport(head, renderer) {
   head.scale.setScalar(HEAD_SCALE);
   head.traverse(mesh => {
     if (!mesh.isMesh) return;
@@ -54,7 +60,9 @@ function styleExport(head) {
     // The export omits glTF's metallic factor, making it default to 1.
     // Re-light the original maps under the brighter Plaza lighting.
     mesh.material.metalness = 0;
-    mesh.material.roughness = mesh.name === 'OpaHair' ? .64 : .84;
+    mesh.material.roughness = mesh.name === 'OpaHair' ? .62 : .84;
+    if (mesh.name === 'OpaHair') mesh.material.color.setHex(0x151517);
+    if (mesh.material.alphaTest > 0) mesh.material.alphaToCoverage = true;
     if (['OpaFaceline', 'OpaNose', 'OpaForehead'].includes(mesh.name)) {
       const color = mesh.material.color;
       color.r *= 1.02;
@@ -65,13 +73,22 @@ function styleExport(head) {
       mesh.renderOrder = mesh.name === 'XluGlass' ? 5 : 3;
       if (mesh.material.transparent) mesh.material.depthWrite = false;
     }
+    const { map } = mesh.material;
+    if (map) {
+      map.minFilter = LinearMipmapLinearFilter;
+      map.generateMipmaps = true;
+      map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      map.needsUpdate = true;
+    }
   });
 }
 
-export async function mountMii({ canvas, context, viewport, reduced, downloadResume, onFallback }) {
+export async function mountMii({ canvas, context, viewport, reduced, downloadResume, onFallback, onReaction }) {
   const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = 1.04;
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(34, 1, .1, 40);
@@ -84,20 +101,21 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
       ['body.glb', 'head.glb'].map(file => loader.loadAsync(new URL('./local/' + file, import.meta.url).href)),
     );
     rig = bindBody(scene, body);
-    styleExport(head);
+    styleExport(head, renderer);
     rig.head.add(head);
   } catch (error) {
     renderer.dispose();
     throw error;
   }
   const props = buildProps(rig.spine, rig.head);
-  const faceMask = rig.head.getObjectByName('XluMask');
-  const motion = buildMotion(rig, props, faceMask, reduced);
+  const face = createFace(rig.head.getObjectByName('XluMask'), renderer);
+  const motion = buildMotion(rig, props, face, reduced, onReaction);
   const gaze = new Vector2();
   const ndc = new Vector2();
   const ray = new Raycaster();
   const resume = props.document;
-  let section = 'home', lastTime = 0, visible = true, lost = false;
+  let section = 'home', lastTime = 0, nextFrame = 0, visible = true, lost = false;
+  let pixelRatio = 1, maxPixelRatio = 1, expensiveFrames = 0, easyFrames = 0;
 
   function paint(delta = 0) {
     if (lost) return;
@@ -118,24 +136,35 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     camera.lookAt(0, 1.55, 0);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, compact ? 1.4 : 1.65));
+    maxPixelRatio = Math.max(1, Math.min(Math.max(devicePixelRatio, 1.48), compact ? 1.55 : 1.75,
+      Math.sqrt(1_100_000 / (width * height))));
+    pixelRatio = maxPixelRatio;
+    renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
     paint(reduced.matches ? 0 : .016);
   }
 
   function frame(now) {
-    if (reduced.matches) {
-      updateLoop();
-      return;
-    }
-    if (!lastTime) lastTime = now - 16;
-    const delta = Math.min((now - lastTime) / 1000, .05);
+    if (now + 1 < nextFrame) return;
+    const gap = lastTime ? now - lastTime : FRAME_INTERVAL;
+    nextFrame = Math.max(nextFrame + FRAME_INTERVAL, now - 1);
     lastTime = now;
-    paint(delta);
+    const started = performance.now();
+    paint(Math.min(gap / 1000, .05));
+    const busy = performance.now() - started > 11 || gap > 24;
+    expensiveFrames = busy ? expensiveFrames + 1 : Math.max(0, expensiveFrames - 1);
+    easyFrames = busy ? 0 : easyFrames + 1;
+    const nextRatio = expensiveFrames >= 12 ? Math.max(1, pixelRatio - .15)
+      : easyFrames >= 240 ? Math.min(maxPixelRatio, pixelRatio + .15) : pixelRatio;
+    if (nextRatio !== pixelRatio) {
+      pixelRatio = nextRatio;
+      renderer.setPixelRatio(pixelRatio);
+      expensiveFrames = easyFrames = 0;
+    }
   }
 
   function updateLoop() {
-    lastTime = 0;
+    lastTime = nextFrame = 0;
     renderer.setAnimationLoop(visible && !document.hidden && !lost && !reduced.matches ? frame : null);
     if (visible && !document.hidden) paint(reduced.matches ? 0 : .016);
   }
@@ -175,6 +204,7 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
   }
   window.addEventListener('pointermove', event => {
     if (!visible || reduced.matches || event.pointerType === 'touch') return;
+    motion.activity();
     pointer(event, gaze);
     gaze.clampScalar(-1, 1);
   }, { passive: true });
@@ -182,7 +212,7 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     if (event.relatedTarget === null) gaze.set(0, 0);
   }, { passive: true });
   canvas.addEventListener('pointermove', event => {
-    canvas.style.cursor = section === 'resume' && resume.visible && hit(resume, event) ? 'pointer' : '';
+    canvas.toggleAttribute('data-point', section === 'resume' && resume.visible && hit(resume, event));
   }, { passive: true });
   canvas.addEventListener('click', event => {
     if (section === 'resume' && resume.visible && hit(resume, event)) downloadResume();
@@ -191,11 +221,14 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
 
   resize();
   updateLoop();
+  face.ready.then(() => {
+    if (visible && !document.hidden && reduced.matches) paint();
+  });
   return {
     select(next) {
       section = next;
       motion.select(next);
-      canvas.style.cursor = '';
+      canvas.removeAttribute('data-point');
       updateLoop();
     },
     react() {

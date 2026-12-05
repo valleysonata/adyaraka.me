@@ -7,10 +7,10 @@ await build({
   stdin: {
     contents: [
       'export { AnimationMixer, BoxGeometry, CanvasTexture, CapsuleGeometry, CylinderGeometry,',
-      'DirectionalLight, ExtrudeGeometry, Group, HemisphereLight, MathUtils, Matrix4,',
+      'DirectionalLight, ExtrudeGeometry, Group, HemisphereLight, LinearMipmapLinearFilter, MathUtils, Matrix4,',
       'Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry,',
-      'Quaternion, Raycaster, Scene, Shape, SphereGeometry, TextureSource,',
-      'SRGBColorSpace, Vector2, Vector3, WebGLRenderer } from "three";',
+      'NeutralToneMapping, Quaternion, Raycaster, Scene, Shape, SphereGeometry, TextureLoader,',
+      'SRGBColorSpace, Vector2, Vector3, Vector4, WebGLRenderer } from "three";',
       'export { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";',
     ].join(' '),
     resolveDir: process.cwd(),

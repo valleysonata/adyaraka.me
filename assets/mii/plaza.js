@@ -1,3 +1,5 @@
+import { setupPlazaAudio } from './audio.js';
+
 const plaza = document.querySelector('#plaza');
 const panels = [...plaza.querySelectorAll('.plaza-panel')];
 const sections = new Set(panels.map(panel => panel.id));
@@ -7,44 +9,23 @@ const canvas = plaza.querySelector('.plaza-canvas');
 const viewport = plaza.querySelector('.plaza-viewport');
 const poster = plaza.querySelector('.plaza-poster');
 const hello = plaza.querySelector('.plaza-wave');
+const reaction = plaza.querySelector('.plaza-reaction');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const navigation = [...nav.querySelectorAll('a')];
 const menuSections = [...menu.querySelectorAll('a[href^="#"]')];
 const sound = plaza.querySelector('.plaza-sound');
-const classic = document.querySelector('#classic-portfolio');
 
-let audio, current, mii;
-function chime(confirm = false) {
-  if (sound.getAttribute('aria-pressed') !== 'true') return;
-  audio ??= new AudioContext();
-  audio.resume().then(() => {
-    const start = audio.currentTime;
-    const frequencies = confirm ? [587.33, 783.99] : [523.25, 659.25];
-    frequencies.forEach((frequency, index) => {
-      const time = start + index * .042;
-      const oscillator = audio.createOscillator();
-      const volume = audio.createGain();
-      oscillator.type = 'sine';
-      oscillator.frequency.value = frequency;
-      volume.gain.setValueAtTime(0, time);
-      volume.gain.linearRampToValueAtTime(.067, time + .016);
-      volume.gain.exponentialRampToValueAtTime(.0005, time + .135);
-      oscillator.connect(volume).connect(audio.destination);
-      oscillator.start(time);
-      oscillator.stop(time + .14);
-    });
-  }).catch(() => {});
-}
+const localPreview = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) &&
+  new URLSearchParams(location.search).get('mii') === 'local';
+setupPlazaAudio(plaza, sound, localPreview);
+let current, mii;
 
 function renderSection() {
   const hash = location.hash.slice(1);
   const next = sections.has(hash) ? hash : hash ? current ?? 'home' : 'home';
-  if (hash && !sections.has(hash) && classic.querySelector('[id="' + CSS.escape(hash) + '"]')) {
-    classic.open = true;
-    requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView());
-  }
   if (current === next) return;
   current = next;
+  delete reaction.dataset.kind;
   plaza.dataset.section = next;
   panels.forEach(panel => { panel.hidden = panel.id !== next; });
   [...navigation, ...menuSections].forEach(link => {
@@ -58,12 +39,10 @@ function renderSection() {
 plaza.addEventListener('click', event => {
   const link = event.target.closest('a[href^="#"]');
   if (!link || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button !== 0) return;
-  if (link.hasAttribute('data-classic-link')) classic.open = true;
   if (!sections.has(link.hash.slice(1))) return;
   event.preventDefault();
   if (location.hash !== link.hash) {
     history.pushState(null, '', link.hash);
-    chime();
   }
   renderSection();
   if (menu.contains(link)) menu.open = false;
@@ -91,16 +70,6 @@ addEventListener('popstate', renderSection);
 addEventListener('hashchange', renderSection);
 renderSection();
 
-if ('AudioContext' in window) {
-  sound.hidden = false;
-  sound.addEventListener('click', () => {
-    const on = sound.getAttribute('aria-pressed') !== 'true';
-    sound.setAttribute('aria-pressed', String(on));
-    sound.querySelector('span').textContent = on ? 'Sound on' : 'Sound off';
-    if (on) chime(true);
-  });
-}
-
 menu.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || !menu.open) return;
   menu.open = false;
@@ -110,14 +79,8 @@ document.addEventListener('pointerdown', event => {
   if (!menu.contains(event.target)) menu.open = false;
 });
 
-let waveTimer;
-hello.addEventListener('click', () => {
-  mii?.react();
-  chime(true);
-  hello.dataset.wave = 'true';
-  clearTimeout(waveTimer);
-  waveTimer = setTimeout(() => { delete hello.dataset.wave; }, 590);
-});
+hello.addEventListener('click', () => mii?.react());
+reaction.addEventListener('animationend', () => { delete reaction.dataset.kind; });
 function updateHello() {
   hello.hidden = viewport.dataset.renderer !== 'webgl';
 }
@@ -137,14 +100,13 @@ function showPoster() {
   }
 }
 
-const localPreview = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) &&
-  new URLSearchParams(location.search).get('mii') === 'local';
 if (localPreview) {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
   if (!context) showPoster();
   else import('./stage.js')
     .then(({ mountMii }) => mountMii({
       canvas, context, viewport, reduced: reduce, onFallback: showPoster,
+      onReaction(kind) { if (reaction.dataset.kind !== kind) reaction.dataset.kind = kind; },
       downloadResume: () => plaza.querySelector('[data-resume-download]').click(),
     }))
     .then(stage => {
