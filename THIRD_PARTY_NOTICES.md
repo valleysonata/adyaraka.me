@@ -9,7 +9,7 @@
 
 The Plaza uses FOT-Rodin NTLG Pro if Medium or Demi Bold is installed locally. Nunito Sans is the bundled fallback. Web delivery of Rodin requires a separate license. [Fontworks family listing](https://aws-prod-lets.fontworks.co.jp/fonts/236) · [FONTPLUS trial availability](https://fontplus.jp/faq/5294).
 
-The interface follows the supplied design mockup and Nintendo’s [Mii Channel reference](https://www.nintendo.com/en-gb/Wii/Wii-Channels/Mii-Channel/Mii-Channel-621829.html) and [Wii manual](https://assets.nintendo.eu/image/upload/v1635389389/NAL/Support/WiiOperationsManualChannelsAndSettings.pdf). The floor adapts the owner-supplied perspective tile SVG. The custom interface icons, props and synthesized sounds were made for this portfolio. Mii is a Nintendo brand. This is an unofficial personal project.
+The interface follows the supplied design mockup and Nintendo’s [Mii Channel reference](https://www.nintendo.com/en-gb/Wii/Wii-Channels/Mii-Channel/Mii-Channel-621829.html) and [Wii manual](https://assets.nintendo.eu/image/upload/v1635389389/NAL/Support/WiiOperationsManualChannelsAndSettings.pdf). The custom interface icons, props and synthesized sounds were made for this portfolio. Mii is a Nintendo brand. This is an unofficial personal project.
 
 ## Published character files
 
