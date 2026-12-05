@@ -1,4 +1,4 @@
-import { setupPlazaAudio } from './audio.js';
+import { setupPlazaAudio } from './audio.js?v=2';
 
 const plaza = document.querySelector('#plaza');
 const panels = [...plaza.querySelectorAll('.plaza-panel')];
@@ -27,6 +27,7 @@ function renderSection() {
   delete reaction.dataset.kind;
   plaza.dataset.section = next;
   panels.forEach(panel => { panel.hidden = panel.id !== next; });
+  document.getElementById(next).querySelector('.plaza-panel-body').scrollTop = 0;
   [...navigation, ...menuSections].forEach(link => {
     if (link.hash === '#' + next) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
