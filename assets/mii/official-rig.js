@@ -1,7 +1,10 @@
-import { AnimationMixer, MathUtils, Quaternion, Vector3 } from './vendor/three.js';
+import { AnimationMixer, MathUtils, Matrix4, Quaternion, Vector3 } from './vendor/three.js';
 import { group, material } from './props.js';
 
-const BODY_SCALE = .014;
+const BODY_BUILD_SCALE = .0152;
+const BODY_HEIGHT_SCALE = .01285;
+// FFL body models use seven body units for every ten head units.
+export const HEAD_SCALE = BODY_BUILD_SCALE * 10 / 7;
 const SPOKE_AXIS = new Vector3(0, 0, 1);
 const targetInChest = new Vector3(), direction = new Vector3();
 const bend = new Vector3(), upper = new Vector3(), lower = new Vector3();
@@ -34,7 +37,7 @@ function angleArm(arm, target, weight, roll) {
 export function bindBody(scene, body) {
   const avatar = group(scene, 'Mii');
   avatar.add(body.scene);
-  body.scene.scale.setScalar(BODY_SCALE);
+  body.scene.scale.set(BODY_BUILD_SCALE, BODY_HEIGHT_SCALE, BODY_BUILD_SCALE);
   avatar.updateMatrixWorld(true);
 
   const node = name => {
@@ -46,17 +49,31 @@ export function bindBody(scene, body) {
   const headBone = node('head');
   const top = node('MaleBody_body');
   const bottom = node('MaleBody_leg');
-  top.material = material(0x232427, .47);
-  bottom.material = material(0x262a30, .56);
+  top.material = material(0x1e2022, .50);
+  bottom.material = material(0x24272a, .58);
   top.frustumCulled = bottom.frustumCulled = false;
 
-  const spine = group(chest, 'Prop space');
-  spine.scale.setScalar(1 / BODY_SCALE);
-  chest.getWorldQuaternion(spine.quaternion).invert();
-  const headBasis = group(headBone, 'Head attachment');
-  headBasis.scale.setScalar(1 / BODY_SCALE);
-  headBone.getWorldQuaternion(headBasis.quaternion).invert();
+  const spine = group(avatar, 'Prop space');
+  const headBasis = group(avatar, 'Head attachment');
   const head = group(headBasis, 'Gaze and cap');
+  const avatarInverse = new Matrix4(), jointMatrix = new Matrix4();
+  const scale = new Vector3();
+  const attachments = [[chest, spine], [headBone, headBasis]].map(([bone, anchor]) => ({
+    bone, anchor, bindRotation: bone.getWorldQuaternion(new Quaternion()).invert(),
+  }));
+
+  function updateAttachments() {
+    // Follow the original joints while keeping the head and handheld props
+    // rigid even when the body build and height use different scales.
+    avatar.updateWorldMatrix(true, false);
+    avatarInverse.copy(avatar.matrixWorld).invert();
+    for (const { bone, anchor, bindRotation } of attachments) {
+      bone.updateWorldMatrix(true, false);
+      jointMatrix.multiplyMatrices(avatarInverse, bone.matrixWorld);
+      jointMatrix.decompose(anchor.position, anchor.quaternion, scale);
+      anchor.quaternion.normalize().multiply(bindRotation);
+    }
+  }
 
   const arms = ['r', 'l'].map((label, i) => {
     const shoulder = node('arm_' + label + '1');
@@ -80,6 +97,7 @@ export function bindBody(scene, body) {
       mixer.update(delta);
       animatedJoints.forEach((joint, i) => idleRotations[i].copy(joint.quaternion));
       chest.quaternion.multiply(armTwist.setFromAxisAngle(SPOKE_AXIS, lean));
+      updateAttachments();
     },
     aimArm(index, target, weight, roll) {
       targetInChest.copy(target);

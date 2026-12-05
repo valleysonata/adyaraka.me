@@ -4,7 +4,7 @@ import {
   SRGBColorSpace, Vector2, WebGLRenderer,
 } from './vendor/three.js';
 import { buildProps } from './props.js';
-import { bindBody } from './official-rig.js';
+import { bindBody, HEAD_SCALE } from './official-rig.js';
 import { buildMotion } from './motion.js';
 
 function addContactShadows(scene) {
@@ -12,16 +12,17 @@ function addContactShadows(scene) {
   canvas.width = canvas.height = 128;
   const context = canvas.getContext('2d');
   const gradient = context.createRadialGradient(64, 64, 2, 64, 64, 64);
-  gradient.addColorStop(0, 'rgba(32,55,48,.9)');
-  gradient.addColorStop(.4, 'rgba(32,55,48,.42)');
-  gradient.addColorStop(1, 'rgba(32,55,48,0)');
+  gradient.addColorStop(0, 'rgba(50,58,72,.72)');
+  gradient.addColorStop(.55, 'rgba(50,58,72,.47)');
+  gradient.addColorStop(.87, 'rgba(50,58,72,.18)');
+  gradient.addColorStop(1, 'rgba(50,58,72,0)');
   context.fillStyle = gradient;
   context.fillRect(0, 0, 128, 128);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   const plane = new PlaneGeometry(2, 2);
   for (const [x,z,wide,deep,opacity,angle] of [
-    [-.19,.065,.26,.34,.51,0],[.19,.065,.26,.34,.51,0],[.07,-.16,.56,.35,.33,-.12],
+    [-.13,.08,.21,.29,.35,0],[.13,.08,.21,.29,.35,0],[0,-.045,.80,.50,.46,0],
   ]) {
     const shadow = new Mesh(plane, new MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false }));
     shadow.position.set(x, .008, z);
@@ -33,26 +34,33 @@ function addContactShadows(scene) {
 }
 
 function addLights(scene) {
-  scene.add(new HemisphereLight(0xfffdfa, 0xc1c9d1, 1.7));
-  const key = new DirectionalLight(0xfff5e9, 2.14);
-  key.position.set(-3, 5, 4);
-  scene.add(key);
-  const rim = new DirectionalLight(0xe1ebf4, .8);
-  rim.position.set(2.8, 3, -4);
-  scene.add(rim);
+  scene.add(new HemisphereLight(0xfffdfa, 0xebedf1, 2.05));
+  const key = new DirectionalLight(0xfffaf4, 1.66);
+  key.position.set(-3.6, 4.6, 5.4);
+  const fill = new DirectionalLight(0xfffaf7, .61);
+  fill.position.set(3.2, 1.55, 5.2);
+  const rim = new DirectionalLight(0xeff4ff, .48);
+  rim.position.set(1.8, 3.8, -4);
+  scene.add(key, fill, rim);
 }
 
 function styleExport(head) {
-  head.scale.setScalar(.0184);
+  head.scale.setScalar(HEAD_SCALE);
   head.traverse(mesh => {
     if (!mesh.isMesh) return;
     const source = mesh.material;
     mesh.material = source.clone();
     source.dispose();
     // The export omits glTF's metallic factor, making it default to 1.
-    // Keep the source colors, texture maps, UVs and transparency as authored.
+    // Re-light the original maps under the brighter Plaza lighting.
     mesh.material.metalness = 0;
-    mesh.material.roughness = mesh.name === 'OpaHair' ? .57 : .83;
+    mesh.material.roughness = mesh.name === 'OpaHair' ? .64 : .84;
+    if (['OpaFaceline', 'OpaNose', 'OpaForehead'].includes(mesh.name)) {
+      const color = mesh.material.color;
+      color.r *= 1.02;
+      color.g *= 1.12;
+      color.b *= 1.47;
+    }
     if (mesh.name.startsWith('Xlu')) {
       mesh.renderOrder = mesh.name === 'XluGlass' ? 5 : 3;
       if (mesh.material.transparent) mesh.material.depthWrite = false;
@@ -106,8 +114,8 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     if (!width || !height) return;
     const compact = width < 475;
     const fit = Math.min(1, (width / height) / .53);
-    camera.position.set(.05, compact ? 1.95 : 1.98, (compact ? 6.27 : 5.65) / fit);
-    camera.lookAt(0, 1.49, 0);
+    camera.position.set(.05, compact ? 1.95 : 1.98, (compact ? 6.27 : 5.75) / fit);
+    camera.lookAt(0, 1.55, 0);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(devicePixelRatio, compact ? 1.4 : 1.65));

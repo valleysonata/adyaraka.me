@@ -18,7 +18,7 @@ const poses = {
 const propSlots = {
   laptop: ['projects', 0, .171, .492, 0, .14, 0],
   book: ['education', 0, .225, .483, -.43, 0, -.05],
-  cap: ['education', 0, 1.409, -.115, -.065, .04, .12],
+  cap: ['education', 0, 1.65, -.115, -.065, .04, .12],
   briefcase: ['experience', -.46, -.032, .158, .065, -.08, -.09],
   wrench: ['open-source', .423, .34, .293, -.09, 0, -.25],
   envelope: ['contact', 0, .40, .576, -.10, -.07, -.065],
