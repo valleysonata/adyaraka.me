@@ -30,7 +30,7 @@ const capRelease = new Vector3(-.70, .90, .30);
 
 const sectionFaces = {
   about: 'cheerful', projects: 'focused', education: 'thoughtful', experience: 'confident',
-  'open-source': 'excited', contact: 'welcoming', resume: 'calm',
+  'open-source': 'open-source-grin', contact: 'contact-smile', resume: 'calm',
 };
 const still = { x: 0, y: 0 };
 

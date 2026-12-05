@@ -1,6 +1,6 @@
 import { LinearMipmapLinearFilter, SRGBColorSpace, TextureLoader, Vector4 } from './vendor/three.js';
 
-const names = ['smile', 'cheerful', 'focused', 'thoughtful', 'confident', 'excited', 'welcoming', 'calm', 'sleepy', 'blink'];
+const names = ['smile', 'cheerful', 'focused', 'thoughtful', 'confident', 'open-source-grin', 'contact-smile', 'calm', 'sleepy', 'blink'];
 
 export function createFace(mask, renderer) {
   const original = mask.material.map;

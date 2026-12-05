@@ -40,10 +40,10 @@ function addContactShadows(scene) {
 }
 
 function addLights(scene) {
-  scene.add(new HemisphereLight(0xfffdfa, 0xf3f2f4, 2.25));
-  const key = new DirectionalLight(0xfffbf7, 1.53);
-  key.position.set(-2.7, 3.6, 6.5);
-  const fill = new DirectionalLight(0xfff9f4, .83);
+  scene.add(new HemisphereLight(0xfffdfa, 0xf3f2f4, 2.08));
+  const key = new DirectionalLight(0xfff4e3, 1.82);
+  key.position.set(-2.9, 3.4, 6.5);
+  const fill = new DirectionalLight(0xfff9f4, .74);
   fill.position.set(2.7, 1.35, 5.8);
   const rim = new DirectionalLight(0xf1f5ff, .50);
   rim.position.set(1.8, 3.8, -4);
@@ -64,6 +64,7 @@ function styleExport(head, renderer) {
     if (mesh.name === 'OpaHair') mesh.material.color.setHex(0x151517);
     if (mesh.material.alphaTest > 0) mesh.material.alphaToCoverage = true;
     if (['OpaFaceline', 'OpaNose', 'OpaForehead'].includes(mesh.name)) {
+      mesh.material.roughness = mesh.name === 'OpaNose' ? .41 : .54;
       const color = mesh.material.color;
       color.r *= 1.02;
       color.g *= 1.12;
@@ -211,9 +212,6 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
   window.addEventListener('pointerout', event => {
     if (event.relatedTarget === null) gaze.set(0, 0);
   }, { passive: true });
-  canvas.addEventListener('pointermove', event => {
-    canvas.toggleAttribute('data-point', section === 'resume' && resume.visible && hit(resume, event));
-  }, { passive: true });
   canvas.addEventListener('click', event => {
     if (section === 'resume' && resume.visible && hit(resume, event)) downloadResume();
     else if (hit(rig.avatar, event)) motion.react();
@@ -228,11 +226,6 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     select(next) {
       section = next;
       motion.select(next);
-      canvas.removeAttribute('data-point');
-      updateLoop();
-    },
-    react() {
-      motion.react();
       updateLoop();
     },
   };

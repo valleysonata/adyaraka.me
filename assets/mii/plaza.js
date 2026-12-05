@@ -5,10 +5,10 @@ const panels = [...plaza.querySelectorAll('.plaza-panel')];
 const sections = new Set(panels.map(panel => panel.id));
 const nav = plaza.querySelector('.plaza-nav');
 const menu = plaza.querySelector('.plaza-menu');
+const headerMenus = [...plaza.querySelectorAll('.plaza-header-menu')];
 const canvas = plaza.querySelector('.plaza-canvas');
 const viewport = plaza.querySelector('.plaza-viewport');
 const poster = plaza.querySelector('.plaza-poster');
-const hello = plaza.querySelector('.plaza-wave');
 const reaction = plaza.querySelector('.plaza-reaction');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const navigation = [...nav.querySelectorAll('a')];
@@ -70,21 +70,27 @@ addEventListener('popstate', renderSection);
 addEventListener('hashchange', renderSection);
 renderSection();
 
-menu.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !menu.open) return;
-  menu.open = false;
-  menu.querySelector('summary').focus();
-});
+for (const disclosure of headerMenus) {
+  disclosure.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !disclosure.open) return;
+    disclosure.open = false;
+    disclosure.querySelector('summary').focus();
+  });
+  disclosure.addEventListener('toggle', () => {
+    if (disclosure.open) {
+      for (const other of headerMenus) {
+        if (other !== disclosure) other.open = false;
+      }
+    }
+  });
+}
 document.addEventListener('pointerdown', event => {
-  if (!menu.contains(event.target)) menu.open = false;
+  for (const disclosure of headerMenus) {
+    if (!disclosure.contains(event.target)) disclosure.open = false;
+  }
 });
 
-hello.addEventListener('click', () => mii?.react());
 reaction.addEventListener('animationend', () => { delete reaction.dataset.kind; });
-function updateHello() {
-  hello.hidden = viewport.dataset.renderer !== 'webgl';
-}
-new MutationObserver(updateHello).observe(viewport, { attributes: true, attributeFilter: ['data-renderer'] });
 
 function showPoster() {
   poster.addEventListener('load', () => {
