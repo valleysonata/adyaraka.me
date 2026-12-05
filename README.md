@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="assets/mii/plaza-mark.svg" width="64" alt="">
-</p>
+
 
 <h1 align="center">Personal Plaza</h1>
 
