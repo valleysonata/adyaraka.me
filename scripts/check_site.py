@@ -1,12 +1,10 @@
 """Check shared navigation, homepage preservation and generated real-data integrity."""
 import argparse
-import hashlib
 import json
 import urllib.request
-import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
-from sync_layout import PAGES
+from sync_layout import BRAND_ICON, PAGES, asset_version
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -54,18 +52,16 @@ def check(base_url=None):
         assert all(link in page.links for link in required), name
         assert source.count('/assets/site.css') == 1
         assert source.count('/assets/site.js') == 1
-        for asset in ('site.css', 'site.js'):
-            digest = hashlib.sha256((ROOT/'assets'/asset).read_bytes().replace(b'\r\n', b'\n')).hexdigest()[:12]
-            assert f'/assets/{asset}?v={digest}' in source, f'{name}: unversioned or mismatched {asset}'
+        for asset in ('site.css', 'site.js', BRAND_ICON):
+            assert f'/assets/{asset}?v={asset_version(asset)}' in source, f'{name}: unversioned or mismatched {asset}'
         assert '<nav class="mac-nav' not in source
     home = read('index.html')
     assert 'Classic portfolio view' not in home
     assert 'class="plaza-calendar"' in home
     assert home.index('id="open-source"') < home.index('id="github-title"') < home.index('id="contact"')
-    assert 'assets/favicon.svg?v=' in home
-    favicon = ET.fromstring(read('assets/favicon.svg'))
-    embedded = favicon.find('{http://www.w3.org/2000/svg}image')
-    assert embedded is not None and embedded.get('href').startswith('data:image/')
+    assert f'src="/assets/{BRAND_ICON}"' in home
+    for asset in ('mii/plaza.css', 'mii/plaza.js'):
+        assert f'/assets/{asset}?v={asset_version(asset)}' in home
     assert (ROOT/'assets/BH_Accretion_Disk_Sim_360_1080.webm').is_file()
     snapshot = json.loads(read('assets/github-contributions.json'))
     days = [day for week in snapshot['weeks'] for day in week['contributionDays']]

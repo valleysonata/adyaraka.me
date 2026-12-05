@@ -1,12 +1,13 @@
 const preference = 'plaza-sound';
+const plazaTheme = new URL('./plaza-theme.mp3', import.meta.url);
 
 function readPreference() {
-  try { return localStorage.getItem(preference) === 'on'; }
-  catch { return false; }
+  try { return localStorage.getItem(preference) !== 'off'; }
+  catch { return true; }
 }
 
 export function setupPlazaAudio(plaza, toggle, localPreview) {
-  let enabled = readPreference(), activated = false;
+  let enabled = readPreference();
   let context, music;
   const label = toggle.querySelector('span');
   const AudioEngine = window.AudioContext || window.webkitAudioContext;
@@ -17,14 +18,20 @@ export function setupPlazaAudio(plaza, toggle, localPreview) {
   }
 
   function syncMusic() {
-    if (!localPreview || !enabled || !activated || document.hidden) {
+    if (!enabled || document.hidden) {
       music?.pause();
       return;
     }
     if (!music) {
-      music = new Audio(new URL('./local/mii-plaza.mp3', import.meta.url));
+      music = new Audio();
+      music.preload = 'none';
       music.loop = true;
-      music.volume = .22;
+      music.volume = localPreview ? .22 : .20;
+      music.src = localPreview ? new URL('./local/mii-plaza.mp3', import.meta.url) : plazaTheme;
+      if (localPreview) music.addEventListener('error', () => {
+        music.src = plazaTheme;
+        syncMusic();
+      }, { once: true });
     }
     if (music.paused) music.play().catch(() => {});
   }
@@ -53,23 +60,26 @@ export function setupPlazaAudio(plaza, toggle, localPreview) {
     }).catch(() => {});
   }
 
-  toggle.hidden = !AudioEngine;
+  toggle.hidden = false;
   reflect();
   toggle.addEventListener('click', event => {
     if (!event.isTrusted) return;
-    activated = true;
     enabled = !enabled;
     try { localStorage.setItem(preference, enabled ? 'on' : 'off'); } catch {}
     reflect();
     syncMusic();
     if (enabled) chime(true);
   });
-  plaza.addEventListener('click', event => {
+  document.addEventListener('click', event => {
     if (!event.isTrusted || toggle.contains(event.target)) return;
-    activated = true;
     syncMusic();
+    if (!plaza.contains(event.target)) return;
     const control = event.target.closest('a, button, summary, canvas');
     if (control) chime(!control.closest('.plaza-nav, .plaza-tile'));
   });
+  document.addEventListener('keydown', event => {
+    if (event.isTrusted && !event.repeat && !toggle.contains(event.target)) syncMusic();
+  });
   document.addEventListener('visibilitychange', syncMusic);
+  syncMusic();
 }

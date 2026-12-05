@@ -22,7 +22,7 @@ The portfolio owner confirmed redistribution permission for the character files 
 | poster.webp | One locally rendered still of the same head and body for browsers without WebGL. Section changes in the live scene always use the same rig. |
 | faces.webp, faces.json | Expression masks generated at 1024 × 1024 from the supplied head GLB’s embedded CharInfo with FFL.js and the Miitomo high-resolution Face Library resource. The atlas packs the cropped masks into one GPU texture. The Open Source grin and Contact smile use the mouths from expressions 43 and 16, respectively. The opening greeting uses the original neutral expression. |
 
-The optional original Wii Mii Channel Plaza soundtrack is served from the ignored `assets/mii/local/` folder during the loopback music preview. The public build uses synthesized interface sounds. [Nintendo Music catalog](https://share.music.nintendo.com/en-US/US/officialPlaylists/21057f10-ed1f-42ed-bfed-c97e385d3afa).
+The public build uses an original synthesized theme and interface sounds. The optional original Wii Mii Channel Plaza soundtrack is served from the ignored `assets/mii/local/` folder during the loopback music preview. [Nintendo Music catalog](https://share.music.nintendo.com/en-US/US/officialPlaylists/21057f10-ed1f-42ed-bfed-c97e385d3afa).
 
 ## References reviewed
 
