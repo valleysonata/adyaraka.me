@@ -8,16 +8,15 @@ const menu = plaza.querySelector('.plaza-menu');
 const headerMenus = [...plaza.querySelectorAll('.plaza-header-menu')];
 const canvas = plaza.querySelector('.plaza-canvas');
 const viewport = plaza.querySelector('.plaza-viewport');
-const poster = plaza.querySelector('.plaza-poster');
 const reaction = plaza.querySelector('.plaza-reaction');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const navigation = [...nav.querySelectorAll('a')];
 const menuSections = [...menu.querySelectorAll('a[href^="#"]')];
 const sound = plaza.querySelector('.plaza-sound');
 
-const localPreview = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) &&
+const localMusic = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) &&
   new URLSearchParams(location.search).get('mii') === 'local';
-setupPlazaAudio(plaza, sound, localPreview);
+setupPlazaAudio(plaza, sound, localMusic);
 let current, mii;
 
 function renderSection() {
@@ -92,26 +91,11 @@ document.addEventListener('pointerdown', event => {
 
 reaction.addEventListener('animationend', () => { delete reaction.dataset.kind; });
 
-function showPoster() {
-  poster.addEventListener('load', () => {
-    if (viewport.dataset.renderer === 'webgl') return;
-    poster.hidden = false;
-    viewport.dataset.renderer = 'poster';
-  }, { once: true });
-  const src = new URL('./local/poster.webp', import.meta.url);
-  if (poster.src !== src.href) poster.src = src;
-  else if (poster.complete && poster.naturalWidth) {
-    poster.hidden = false;
-    viewport.dataset.renderer = 'poster';
-  }
-}
-
-if (localPreview) {
-  const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
-  if (!context) showPoster();
-  else import('./stage.js')
+const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
+if (context) {
+  import('./stage.js')
     .then(({ mountMii }) => mountMii({
-      canvas, context, viewport, reduced: reduce, onFallback: showPoster,
+      canvas, context, viewport, reduced: reduce,
       onReaction(kind) { if (reaction.dataset.kind !== kind) reaction.dataset.kind = kind; },
       downloadResume: () => plaza.querySelector('[data-resume-download]').click(),
     }))
@@ -120,7 +104,6 @@ if (localPreview) {
       mii.select(current);
     })
     .catch(error => {
-      console.warn('The Mii preview could not load.', error);
-      showPoster();
+      console.warn('The Mii could not load.', error);
     });
 }
