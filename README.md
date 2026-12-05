@@ -3,6 +3,8 @@
 
 ## Personal Plaza is an unofficial, fan-inspired personal portfolio influenced by the Nintendo Wii and Mii Channel. It is not affiliated with, endorsed by, or sponsored by Nintendo. All third-party intellectual property belongs to its respective owners.
 
+
+
 ## Local preview
 
 Run python scripts/serve.py from this directory and open [the Plaza](http://127.0.0.1:4173/). On Windows, py works in place of python.
