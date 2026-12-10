@@ -5,6 +5,7 @@
 - **Three.js and GLTFLoader**, version 0.187.0, MIT. The checked-in browser bundle is built from the package with npm run build. [Source](https://github.com/mrdoob/three.js) · [MIT text and copyright](assets/mii/vendor/three-LICENSE.txt).
 - **Nunito Sans** variable font, SIL Open Font License 1.1. [Font source](https://github.com/Fonthausen/NunitoSans) · [OFL text and copyright](assets/mii/vendor/nunito-sans-OFL.txt).
 - **esbuild**, MIT, is a development dependency used to bundle the browser runtime. [Source and license](https://github.com/evanw/esbuild/blob/main/LICENSE.md).
+- **noted logo**, MIT, by Adyaraka Banyu Langit. The copied SVG contains the license notice. [Source](https://github.com/noted-skill/noted/blob/main/assets/logo.svg) · [License](https://github.com/noted-skill/noted/blob/main/LICENSE).
 - **GitHub and LinkedIn icons** from Bootstrap Icons v1.13.1, MIT. **Gmail and ResearchGate icons** from Simple Icons 15.1.0, CC0 1.0. The logos identify the linked services and their marks belong to their respective owners. [Bootstrap Icons license](assets/mii/vendor/bootstrap-icons-MIT.txt) · [Simple Icons license](https://github.com/simple-icons/simple-icons/blob/15.1.0/LICENSE.md).
 
 The Plaza uses FOT-Rodin NTLG Pro if Medium or Demi Bold is installed locally. Nunito Sans is the bundled fallback. Web delivery of Rodin requires a separate license. [Fontworks family listing](https://aws-prod-lets.fontworks.co.jp/fonts/236) · [FONTPLUS trial availability](https://fontplus.jp/faq/5294).

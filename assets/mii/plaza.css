@@ -175,6 +175,7 @@
 .plaza-viewport, .plaza-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .plaza-canvas { display: block; }
 .plaza-poster { position: absolute; inset: 4% 0 auto; width: 100%; height: 92%; object-fit: contain; }
+.plaza-viewport:not([data-renderer="poster"]) .plaza-poster { display: none; }
 .plaza-tile {
   position: absolute; z-index: 1;
   width: clamp(45px, 5.5vw, 90px); aspect-ratio: 1.08;
@@ -268,6 +269,7 @@
 .plaza-rows small { display: block; color: var(--secondary); font-size: 13px; line-height: 1.35; }
 .plaza-projects a { display: grid; grid-template-columns: 68px minmax(0, 1fr) auto; }
 .plaza-projects img { width: 100%; height: 43px; display: block; object-fit: cover; border-radius: 5px; }
+.plaza-projects .plaza-project-logo { object-fit: contain; }
 .plaza-projects li a > svg:last-child { width: 17px; color: #31696b; }
 .plaza-contributions a { justify-content: space-between; }
 .plaza-contributions a > svg { width: 17px; color: #31696b; }
@@ -374,7 +376,6 @@
   .plaza .plaza-tile-face { animation: none; }
   .plaza .plaza-tile:active .plaza-tile-face { scale: none; }
 }
-.plaza-viewport[data-renderer="webgl"] .plaza-poster { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .plaza[data-section] .plaza-panel:not([hidden]) .plaza-panel-body {

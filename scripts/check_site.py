@@ -39,7 +39,7 @@ def check(base_url=None):
             return response.read().decode('utf-8')
 
     social = ['https://github.com/valleysonata',
-              'https://www.linkedin.com/in/adyaraka-banyu-langit-63456a317/',
+              'https://www.linkedin.com/in/adyaraka/',
               'https://www.researchgate.net/profile/Adyaraka-Banyu-Langit',
               'mailto:adyaraka.cs15@nycu.edu.tw']
     for name in PAGES:

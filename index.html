@@ -10,8 +10,8 @@
   <link rel="icon" type="image/svg+xml" href="/assets/mii/plaza-mark.svg?v=cd9a4a53d30a">
   <link rel="stylesheet" href="/assets/site.css?v=a8be1a053394">
   <script src="/assets/site.js?v=ec08958bd22b" defer></script>
-  <link rel="stylesheet" href="/assets/mii/plaza.css?v=6f3a080a2bd4">
-  <script type="module" src="/assets/mii/plaza.js?v=1be97f43a362"></script>
+  <link rel="stylesheet" href="/assets/mii/plaza.css?v=7e31f05e5ea6">
+  <script type="module" src="/assets/mii/plaza.js?v=a0308c54ace6"></script>
 </head>
 <body class="home-page">
   <main class="plaza" id="plaza">
@@ -65,8 +65,8 @@
       </nav>
       <div class="plaza-layout">
         <div class="plaza-stage" aria-label="Mii Plaza">
-          <div class="plaza-viewport" data-renderer="poster">
-            <img class="plaza-poster" src="/assets/mii/character/poster.webp" alt="Raka’s Mii in the Plaza" width="600" height="660" decoding="async">
+          <div class="plaza-viewport" data-renderer="loading">
+            <img class="plaza-poster" src="/assets/mii/character/poster.webp" alt="Raka’s Mii in the Plaza" width="600" height="660" decoding="async" loading="lazy">
             <canvas class="plaza-canvas" aria-label="Interactive 3D Mii" role="img" hidden></canvas>
           </div>
           <div class="plaza-reaction" aria-hidden="true">
@@ -77,7 +77,7 @@
           </div>
         </div>
         <a class="plaza-tile plaza-tile-researchgate" href="https://www.researchgate.net/profile/Adyaraka-Banyu-Langit" target="_blank" rel="noreferrer" aria-label="ResearchGate" title="ResearchGate"><span class="plaza-tile-face"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-brand-researchgate"/></svg></span></a>
-        <a class="plaza-tile plaza-tile-linkedin" href="https://www.linkedin.com/in/adyaraka-banyu-langit-63456a317/" target="_blank" rel="noreferrer" aria-label="LinkedIn" title="LinkedIn"><span class="plaza-tile-face"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#plaza-brand-linkedin"/></svg></span></a>
+        <a class="plaza-tile plaza-tile-linkedin" href="https://www.linkedin.com/in/adyaraka/" target="_blank" rel="noreferrer" aria-label="LinkedIn" title="LinkedIn"><span class="plaza-tile-face"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#plaza-brand-linkedin"/></svg></span></a>
         <a class="plaza-tile plaza-tile-github" href="https://github.com/valleysonata" target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub"><span class="plaza-tile-face"><svg aria-hidden="true" viewBox="0 0 16 16"><use href="#plaza-brand-github"/></svg></span></a>
         <a class="plaza-tile plaza-tile-gmail" href="mailto:adyaraka.cs15@nycu.edu.tw" aria-label="Email Raka" title="Email Raka"><span class="plaza-tile-face"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-brand-gmail"/></svg></span></a>
         <div class="plaza-workspace">
@@ -96,7 +96,7 @@
           <div class="plaza-panel-caption"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-icon-about"/></svg>About me</div>
           <div class="plaza-panel-body"><h2>About me</h2>
               <p class="plaza-full-name">Adyaraka Banyu Langit</p>
-              <p>I’m a Computer Science student at <strong>National Yang Ming Chiao Tung University (NYCU)</strong>. I’m building assistive ML systems, lightweight AI agents, and web engineering tools.</p>
+              <p>I’m an open-source builder and computer science student at <strong>National Yang Ming Chiao Tung University (NYCU)</strong>.</p>
               <ul class="plaza-rows">
                 <li><a href="#education"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-icon-education"/></svg><span>Education</span></a></li>
                 <li><a href="#experience"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-icon-experience"/></svg><span>Experience</span></a></li>
@@ -107,6 +107,7 @@
           <div class="plaza-panel-caption"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-icon-projects"/></svg>Projects</div>
           <div class="plaza-panel-body"><h2>Projects</h2>
               <ul class="plaza-rows plaza-projects">
+                <li><a href="https://github.com/noted-skill/noted" target="_blank" rel="noreferrer"><img class="plaza-project-logo" src="/assets/noted.svg" alt="" loading="lazy"><span><strong>noted</strong><small>Handwritten PDFs in your own handwriting</small></span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-icon-external"/></svg></a></li>
                 <li><a href="https://github.com/valleysonata/ODIN-Optical-Dual-Spectrum-Intelligence-Node" target="_blank" rel="noreferrer"><img src="/assets/odin-hackathon.png" alt="" loading="lazy"><span><strong>Optical Dual Spectrum Intelligence Node</strong><small>Experimental RGB and near-infrared imaging</small></span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-icon-external"/></svg></a></li>
                 <li><a href="https://doi.org/10.59141/comserva.v6i7.3590" target="_blank" rel="noreferrer"><img src="/assets/Work-Coffee.png" alt="" loading="lazy"><span><strong>Research @ Work Coffee</strong><small>Analyzing operational waste with Python</small></span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-icon-external"/></svg></a></li>
                 <li><a href="https://github.com/valleysonata" target="_blank" rel="noreferrer"><img src="/assets/FaceVox.png" alt="" loading="lazy"><span><strong>FaceVox</strong><small>Assistive facial expression recognition</small></span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-icon-external"/></svg></a></li>
@@ -174,7 +175,7 @@
           <div class="plaza-panel-body"><h2>Contact</h2>
               <ul class="plaza-rows">
                 <li><a href="mailto:adyaraka.cs15@nycu.edu.tw"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-icon-contact"/></svg><span>adyaraka.cs15@nycu.edu.tw</span></a></li>
-                <li><a href="https://www.linkedin.com/in/adyaraka-banyu-langit-63456a317/" target="_blank" rel="noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-icon-linkedin"/></svg><span>LinkedIn</span></a></li>
+                <li><a href="https://www.linkedin.com/in/adyaraka/" target="_blank" rel="noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-icon-linkedin"/></svg><span>LinkedIn</span></a></li>
                 <li><a href="https://github.com/valleysonata" target="_blank" rel="noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-icon-github"/></svg><span>GitHub</span></a></li>
                 <li><a href="https://www.researchgate.net/profile/Adyaraka-Banyu-Langit" target="_blank" rel="noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#plaza-icon-research"/></svg><span>ResearchGate</span></a></li>
               </ul></div>

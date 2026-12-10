@@ -105,6 +105,9 @@ if (context) {
       mii.select(current);
     })
     .catch(error => {
+      viewport.dataset.renderer = 'poster';
       console.warn('The Mii could not load.', error);
     });
+} else {
+  viewport.dataset.renderer = 'poster';
 }

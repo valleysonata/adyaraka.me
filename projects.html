@@ -24,6 +24,7 @@
     .project-card{display:block;background:rgba(255,255,255,0.03);border-radius:16px;overflow:hidden}
     .card-media{height:168px;background:#0a0a0a;overflow:hidden;position:relative}
     .card-media img{width:100%;height:100%;object-fit:cover;display:block}
+    .card-media .project-logo{width:112px;height:112px;position:absolute;inset:0;margin:auto}
     .card-media .placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-family:'Inter',sans-serif;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);background:linear-gradient(135deg,#0a0a0a 0%,#141418 100%)}
     .card-body{padding:18px}
     .card-title{font-family:'Inter',sans-serif;font-size:15.5px;font-weight:600;letter-spacing:-0.02em;margin:0 0 8px;color:var(--text)}
@@ -56,7 +57,7 @@
       <summary aria-label="Social links"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></summary>
       <div class="site-menu">
         <a href="https://github.com/valleysonata" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3 .7-3.8-1.4-3.8-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.7 2.7 1.2 3.4.9.1-.7.4-1.2.7-1.5-2.5-.3-5.2-1.3-5.2-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.5.2 2.7.1 3 .8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.2 5.7.4.4.8 1 .8 2.1v3.1c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5Z"/></svg>GitHub</a>
-        <a href="https://www.linkedin.com/in/adyaraka-banyu-langit-63456a317/" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8H1v15h4V8ZM3 1a2.4 2.4 0 1 0 0 4.8A2.4 2.4 0 0 0 3 1ZM23 14c0-4-2-6.2-5-6.2-2 0-3.1 1-3.6 2V8H10v15h4.4v-8c0-2.1.4-3.4 2.3-3.4s2 1.5 2 3.5V23H23v-9Z"/></svg>LinkedIn</a>
+        <a href="https://www.linkedin.com/in/adyaraka/" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8H1v15h4V8ZM3 1a2.4 2.4 0 1 0 0 4.8A2.4 2.4 0 0 0 3 1ZM23 14c0-4-2-6.2-5-6.2-2 0-3.1 1-3.6 2V8H10v15h4.4v-8c0-2.1.4-3.4 2.3-3.4s2 1.5 2 3.5V23H23v-9Z"/></svg>LinkedIn</a>
         <a href="https://www.researchgate.net/profile/Adyaraka-Banyu-Langit" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><text x="1" y="18" font-size="17" font-family="Georgia,serif">R</text><text x="14" y="10" font-size="10" font-family="Georgia,serif">G</text></svg>ResearchGate</a>
         <a href="mailto:adyaraka.cs15@nycu.edu.tw"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="3" fill="none"/><path d="m3 6 9 7 9-7" fill="none"/></svg>Email</a>
       </div>
@@ -69,9 +70,17 @@
     <section class="reveal" aria-labelledby="projects-title" style="padding-top:8px">
       <div style="text-align:center; max-width:640px; margin:0 auto 38px">
         <h1 style="margin:0; font-family:'Inter',sans-serif; font-weight:700; font-size:clamp(36px,6vw,52px); letter-spacing:-0.04em; color:var(--text)">My Projects</h1>
-        <p style="margin:12px 0 0; color:#94a3b8; font-size:14px; line-height:1.6">Some of my cool projects. You can see me yap about my projects on <a href="https://linkedin.com/in/adyaraka-banyu-langit/" target="_blank" rel="noreferrer" style="border-bottom:1px solid var(--border); color:var(--text)">LinkedIn</a>!</p>
+        <p style="margin:12px 0 0; color:#94a3b8; font-size:14px; line-height:1.6">Some of my cool projects. You can see me yap about my projects on <a href="https://www.linkedin.com/in/adyaraka/" target="_blank" rel="noreferrer" style="border-bottom:1px solid var(--border); color:var(--text)">LinkedIn</a>!</p>
       </div>
       <div class="projects-grid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:0; border-top:none">
+        <a class="project-card" href="https://github.com/noted-skill/noted" target="_blank" rel="noreferrer" style="display:flex; flex-direction:column">
+          <div class="card-media" style="height:190px"><img class="project-logo" src="/assets/noted.svg" alt="" loading="lazy"/></div>
+          <div class="card-body" style="flex:1; display:flex; flex-direction:column">
+            <h3 class="card-title" style="display:flex; align-items:center; gap:8px; font-size:17px">noted <span aria-hidden="true">↗</span></h3>
+            <p class="card-desc" style="flex:1">An open-source skill that uses a handwriting sample to turn notes, equations, and worked solutions into PDFs in your own handwriting.</p>
+            <div class="card-tags"><span>Python</span><span>PDF</span><span>Codex</span><span>Claude Code</span></div>
+          </div>
+        </a>
         <a class="project-card" href="https://github.com/valleysonata/ODIN-Optical-Dual-Spectrum-Intelligence-Node" target="_blank" rel="noreferrer" style="display:flex; flex-direction:column">
           <div class="card-media" style="height:190px"><img src="assets/odin-hackathon.png" alt="ODIN team discussing the project at the Taiwan Defense Tech Hackathon"/></div>
           <div class="card-body" style="flex:1; display:flex; flex-direction:column">
