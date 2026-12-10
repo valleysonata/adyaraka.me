@@ -10,8 +10,10 @@ const canvas = plaza.querySelector('.plaza-canvas');
 const viewport = plaza.querySelector('.plaza-viewport');
 const reaction = plaza.querySelector('.plaza-reaction');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const compact = matchMedia('(max-width: 800px)');
 const navigation = [...nav.querySelectorAll('a')];
 const menuSections = [...menu.querySelectorAll('a[href^="#"]')];
+const quickLinks = menuSections.filter(link => !link.classList.contains('plaza-mobile-section'));
 const sound = plaza.querySelector('.plaza-sound');
 
 setupPlazaAudio(plaza, sound);
@@ -30,7 +32,7 @@ function renderSection() {
     if (link.hash === '#' + next) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   });
-  menu.toggleAttribute('data-current', menuSections.some(link => link.hasAttribute('aria-current')));
+  menu.toggleAttribute('data-current', quickLinks.some(link => link.hasAttribute('aria-current')));
   mii?.select(next);
 }
 
@@ -44,6 +46,7 @@ plaza.addEventListener('click', event => {
   }
   renderSection();
   if (menu.contains(link)) menu.open = false;
+  if (compact.matches && link.closest('.plaza-header')) window.scrollTo({ top: 0, behavior: 'instant' });
   if (!nav.contains(link)) {
     const heading = document.getElementById(current).querySelector('h1, h2');
     heading.tabIndex = -1;
@@ -55,8 +58,7 @@ nav.addEventListener('keydown', event => {
   const index = navigation.indexOf(document.activeElement);
   if (index === -1) return;
   const key = event.key;
-  const step = innerWidth <= 800 ? 3 : 1;
-  const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -step, ArrowDown: step };
+  const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 };
   if (!(key in offsets) && key !== 'Home' && key !== 'End') return;
   event.preventDefault();
   const next = key === 'Home' ? 0 : key === 'End' ? navigation.length - 1

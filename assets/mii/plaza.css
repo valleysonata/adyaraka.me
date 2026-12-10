@@ -160,6 +160,7 @@
 .plaza-support nav { left: auto; right: 0; }
 .plaza-header-menu nav a { padding: 9px 12px; border-radius: 7px; font-size: 15px; font-weight: 750; }
 .plaza-header-menu nav a:hover { background: #dff6ec; }
+.plaza-menu-chevron, .plaza-menu nav svg, .plaza-menu .plaza-mobile-section { display: none; }
 .plaza-layout {
   grid-area: layout;
   position: relative;
@@ -326,28 +327,47 @@
   .plaza-tile-github { right: .7%; }
 }
 @media (max-width: 800px) {
+  html:has(.plaza) { scroll-padding-top: 78px; }
+  .plaza { --stage-height: clamp(250px, 72vw, 377px); }
   .plaza-shell {
     width: min(95%, 570px);
-    grid-template-areas: "header" "dock" "layout";
+    grid-template-areas: "header" "layout";
   }
-  .plaza-header { padding-inline: 9px; min-height: 55px; border-width: 2px; gap: 5px; }
+  .plaza-header {
+    position: sticky; top: var(--edge-space);
+    padding-inline: 8px; min-height: 58px; border-width: 2px; gap: 5px;
+  }
   .plaza-header-left { gap: 5px; }
-  .plaza-brand { min-width: 36px; }
   .plaza-brand img { width: 35px; }
-
-  .plaza-header-control { padding: 4px 9px; gap: 5px; min-height: 38px; font-size: 13px; }
+  .plaza-header-control { padding: 4px 10px; gap: 6px; min-height: 44px; font-size: 14px; }
   .plaza-header-control svg { width: 18px; }
-  .plaza-nav { margin-top: 12px; padding: 6px; gap: 5px; grid-template-columns: repeat(3,minmax(0,1fr)); border-width: 2px; border-radius: 23px; }
-  .plaza-nav a { min-height: 41px; font-size: 12px; padding-inline: 2px; }
-  .plaza-layout { --stage-height: clamp(250px, 72vw, 377px); display: block; min-height: auto; }
+  .plaza-header-right .plaza-header-control { width: 44px; padding: 0; }
+  .plaza-header-right .plaza-header-control span, .plaza-menu-group, .plaza-nav { display: none; }
+  .plaza-menu { position: static; }
+  .plaza-menu .plaza-menu-chevron { display: block; width: 15px; }
+  .plaza-menu[open] .plaza-menu-chevron { rotate: 180deg; }
+  .plaza-menu nav {
+    inset-inline: 0; width: auto; min-width: 0; max-height: 65dvh; overflow: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+    border-width: 2px; border-radius: 20px;
+    background: var(--stripes), var(--gloss);
+    box-shadow: var(--rise), 0 10px 20px #30434b26;
+  }
+  .plaza-menu nav a, .plaza-menu .plaza-mobile-section {
+    display: flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 7px 9px; border-radius: 11px; font-size: 14px;
+  }
+  .plaza-menu nav svg { display: block; flex: none; width: 18px; height: 18px; }
+  .plaza-menu nav a[aria-current="location"] { color: var(--mint-ink); background: #d2f4e7; }
+  .plaza-layout { display: block; min-height: auto; padding-top: 8px; }
   .plaza-stage { height: var(--stage-height); min-height: 0; margin: 0 8%; }
   .plaza-tile { --tile-drift: -3px; width: clamp(40px, 10vw, 64px); }
   .plaza-tile-researchgate { top: calc(var(--stage-height) * .18); left: 5%; }
   .plaza-tile-linkedin { top: calc(var(--stage-height) * .51); left: 1%; }
   .plaza-tile-github { top: calc(var(--stage-height) * .12); right: 3%; }
   .plaza-tile-gmail { top: calc(var(--stage-height) * .42); right: 7%; }
-  .plaza-room > svg { top: 80px; height: 355px; }
-  .plaza-room::after { top: 330px; height: 400px; --tile-width: 12%; --tile-height: 84px; }
+  .plaza-room > svg { top: 40px; height: 315px; }
+  .plaza-room::after { top: calc(70px + .55 * var(--stage-height)); height: 400px; --tile-width: 12%; --tile-height: 84px; }
   .plaza-workspace { padding: 0 0 5px; }
   .plaza .plaza-panel { padding: 17px; }
 
@@ -360,14 +380,6 @@
   .plaza-education article h3 { font-size: 16px; }
   .plaza-education article { gap: 8px; }
   .plaza-education-aside, .plaza-education .plaza-meta { font-size: 12px; }
-}
-@media (max-width: 435px) {
-  .plaza-sound { min-width: 39px; }
-  .plaza-sound span { display: none; }
-}
-@media (max-width: 355px) {
-  .plaza-support summary { min-width: 39px; }
-  .plaza-support summary span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html:has(.plaza) { scroll-behavior: auto; }
