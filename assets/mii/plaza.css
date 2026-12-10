@@ -328,7 +328,10 @@
 }
 @media (max-width: 800px) {
   html:has(.plaza) { scroll-padding-top: 78px; }
-  .plaza { --stage-height: clamp(250px, 72vw, 377px); }
+  .plaza {
+    --stage-height: clamp(290px, 82vw, 420px);
+    --stage-inset: clamp(16px, 5.6vw, 24px);
+  }
   .plaza-shell {
     width: min(95%, 570px);
     grid-template-areas: "header" "layout";
@@ -359,17 +362,19 @@
   }
   .plaza-menu nav svg { display: block; flex: none; width: 18px; height: 18px; }
   .plaza-menu nav a[aria-current="location"] { color: var(--mint-ink); background: #d2f4e7; }
-  .plaza-layout { display: block; min-height: auto; padding-top: 8px; }
+  .plaza-layout { display: block; min-height: auto; padding-top: var(--stage-inset); }
   .plaza-stage { height: var(--stage-height); min-height: 0; margin: 0 8%; }
   .plaza-tile { --tile-drift: -3px; width: clamp(40px, 10vw, 64px); }
-  .plaza-tile-researchgate { top: calc(var(--stage-height) * .18); left: 5%; }
-  .plaza-tile-linkedin { top: calc(var(--stage-height) * .51); left: 1%; }
-  .plaza-tile-github { top: calc(var(--stage-height) * .12); right: 3%; }
-  .plaza-tile-gmail { top: calc(var(--stage-height) * .42); right: 7%; }
+  .plaza-tile-researchgate { top: calc(var(--stage-inset) + var(--stage-height) * .18); left: 5%; }
+  .plaza-tile-linkedin { top: calc(var(--stage-inset) + var(--stage-height) * .51); left: 1%; }
+  .plaza-tile-github { top: calc(var(--stage-inset) + var(--stage-height) * .12); right: 3%; }
+  .plaza-tile-gmail { top: calc(var(--stage-inset) + var(--stage-height) * .42); right: 7%; }
   .plaza-room > svg { top: 40px; height: 315px; }
-  .plaza-room::after { top: calc(70px + .55 * var(--stage-height)); height: 400px; --tile-width: 12%; --tile-height: 84px; }
+  .plaza-room::after { top: calc(62px + var(--stage-inset) + .55 * var(--stage-height)); height: 400px; --tile-width: 12%; --tile-height: 84px; }
   .plaza-workspace { padding: 0 0 5px; }
+  .plaza[data-section="home"] .plaza-workspace { padding-top: 10px; }
   .plaza .plaza-panel { padding: 17px; }
+  .plaza-panel#home { scroll-margin-top: calc(var(--stage-height) + var(--stage-inset) + 10px); }
 
   .plaza-panel h1 { font-size: clamp(33px, 9.2vw, 55px); }
   .plaza-intro .plaza-actions { gap: 7px; margin-top: 20px; }
