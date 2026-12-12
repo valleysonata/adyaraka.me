@@ -11,8 +11,7 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ['index.html',
-         'research/index.html']
+PAGES = ["index.html", "research/index.html", "research/coffee-shop-operational-waste.html"]
 BRAND_ICON = 'mii/plaza-mark.svg'
 FAVICON = 'mii/orange-dot.svg'
 
@@ -55,9 +54,8 @@ def github_activity():
 
 
 def sync():
-    template = (ROOT/'templates/header.html').read_text(encoding='utf-8').strip()
     versions = {name: asset_version(name)
-                for name in ('site.css', 'site.js', 'mii/plaza.css', 'mii/plaza.js', BRAND_ICON, FAVICON)}
+                for name in ('site.css', 'site.js', 'mii/plaza.css', 'mii/plaza.js', 'research.css', FAVICON)}
     favicon = f'<link rel="icon" type="image/svg+xml" href="/assets/{FAVICON}?v={versions[FAVICON]}">'
     for name in PAGES:
         path = ROOT/name
@@ -71,17 +69,7 @@ def sync():
         source = re.sub(r'\s*<nav class="mac-nav\b.*?</nav>', '', source, flags=re.S)
         source = re.sub(r'\s*const hl=document.getElementById\(\'mac-highlight\'\);.*?\n  </script>', '\n  </script>', source, flags=re.S)
         source = re.sub(r'    // primary nav.*?(?=    const hint =)', '', source, flags=re.S)
-        active = '/research/' if name.startswith('research/') else '/' + name.removesuffix('.html')
-        if name == 'index.html':
-            active = '/'
-        header = template.replace(f'<a href="{active}"', f'<a href="{active}" aria-current="page"', 1)
-        if name == 'index.html':
-            pass
-        elif '<!-- site-header:start -->' in source:
-            source = re.sub(r'<!-- site-header:start -->.*?<!-- site-header:end -->', lambda _: header, source, flags=re.S)
-        else:
-            source = source.replace('<body>', '<body>\n'+header, 1)
-        if '/assets/site.css' not in source:
+        if name == "index.html" and "/assets/site.css" not in source:
             source = source.replace('</head>', '  <link rel="stylesheet" href="/assets/site.css">\n  <script src="/assets/site.js" defer></script>\n</head>')
         # New markup must never load a previous deployment's CSS or JavaScript.
         # Normalize LF before hashing so Windows and Actions generate the same URL.

@@ -48,10 +48,13 @@ def check(base_url=None):
     for name in PAGES:
         source = read(name)
         page = Page(source)
-        assert page.headers == int(name != 'index.html'), name
-        required = [*social]
-        if name != 'index.html':
-            required.extend(['/#about', '/#projects', '/'])
+        assert page.headers == 0, name
+        if name.startswith("research/"):
+            assert "/assets/site." not in source and "plaza-mark" not in source
+            for asset in ("research.css", FAVICON):
+                assert f"/assets/{asset}?v={asset_version(asset)}" in source
+            continue
+        required = social
         assert all(link in page.links for link in required), name
         assert source.count('/assets/site.css') == 1
         assert source.count('/assets/site.js') == 1
@@ -85,7 +88,7 @@ def check(base_url=None):
     assert snapshot['source'] == 'https://api.github.com/graphql'
     assert '.site-header' in read('assets/site.css')
     assert 'github-calendar' in read('assets/site.js')
-    print('PASS: Plaza and two shared headers; existing links and assets; contribution calendar matches the GitHub snapshot.')
+    print('PASS: Plaza and research layouts; existing links and assets; contribution calendar matches the GitHub snapshot.')
 
 
 if __name__ == '__main__':
