@@ -109,3 +109,28 @@ h1,h2{font-size:28px}
 @media(max-height:580px){
  .home-page footer{padding:0 0 4dvh}
 }
+
+/* Keep the complete year visible beside the character. */
+.plaza-calendar .home-section{padding-top:20px}
+.plaza-calendar .home-section-heading{border:0;padding:0;margin-bottom:4px}
+.plaza-calendar :is(h2,.github-count strong){color:var(--ink)}
+.plaza-calendar .github-profile{color:var(--soft);font-size:13px;gap:5px}
+.plaza-calendar .github-profile:hover{color:var(--accent)}
+.plaza-calendar .github-card{padding:0;border:0;background:none}
+.plaza-calendar .github-count{font-size:13px;margin-bottom:10px;color:var(--soft)}
+.plaza-calendar .github-scroll{padding:0;overflow:visible}
+.plaza-calendar .github-calendar{min-width:0;--gap:1.5px;--heat-0:#e6e7eb;--heat-1:#afe8b7;--heat-2:#56c683;--heat-3:#289a5a;--heat-4:#15643d}
+.plaza-calendar .github-weekdays{display:none}
+.plaza-calendar .github-months{margin:0 0 5px;font-size:9px;color:var(--soft)}
+.plaza-calendar .github-months span{min-width:0}
+.plaza-calendar .github-months span:last-child{grid-column:-4 / -1!important;justify-self:end}
+.plaza-calendar .gh-day{border-radius:1px}
+.plaza-calendar .gh-day:is(:hover,:focus-visible){outline-color:var(--ink)}
+.plaza-calendar .github-meta{margin-top:8px;flex-flow:row wrap;align-items:center;font-size:10px;gap:4px;color:var(--soft)}
+.plaza-calendar .github-legend i{width:7px;height:7px;border-radius:1px}
+@media(max-width:760px){
+ #open-source .plaza-contributions li a{padding:5px 0}
+ #open-source .plaza-contributions{margin-top:5px}
+ .plaza-calendar .home-section{padding-top:10px}
+ .plaza-calendar .github-count{margin-bottom:6px}
+}
