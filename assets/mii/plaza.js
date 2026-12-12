@@ -3,7 +3,7 @@ const panels = [...document.querySelectorAll('.plaza-panel')];
 const rail = $('#rail'), needle = $('#needle');
 const copy = $('.copy'), speech = $('#speech'), sound = $('#sound');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const last = panels.length - 1, steps = 16;
+const last = panels.length - 1, steps = 8;
 const clamp = n => Math.max(0, Math.min(last, n));
 const indexOf = hash => panels.findIndex(panel => '#' + panel.id === hash);
 const ticks = Array.from({length:last * steps + 1}, (_, i) => {
@@ -74,8 +74,14 @@ function idle() {
 
 let stage, current = -1, notch, progress = 1;
 let position = clamp(indexOf(location.hash)), target = position;
-let frame, drag, previousTime, scrubbing;
+let frame, snap, drag, previousTime, settleTicks;
 function render(value) {
+  // Follow the displayed playhead, including the glide to the nearest stop.
+  if (value !== position && !reduced.matches) {
+    magnify(value);
+    clearTimeout(settleTicks);
+    settleTicks = setTimeout(() => magnify(-1), 160);
+  }
   position = value;
   const index = Math.round(value), panel = panels[index];
   const nextNotch = Math.round(value * steps);
@@ -85,7 +91,6 @@ function render(value) {
   }
   notch = nextNotch;
   if (current !== index) {
-    if (current !== -1) history.replaceState(null, '', '#' + panel.id);
     current = index;
     panels.forEach(p => p.classList.toggle('active', p === panel));
     copy.scrollTop = 0;
@@ -96,7 +101,7 @@ function render(value) {
   }
   needle.style.left = 100 * value / last + '%';
   progress = 1 - 2 * Math.abs(value - index);
-  panel.style.opacity = reduced.matches ? 1 : .72 + .28 * Math.min(1, progress * 2.6);
+  panel.style.opacity = reduced.matches ? 1 : .22 + .78 * Math.min(1, progress * 2.6);
   panel.style.transform = reduced.matches ? '' : 'translateY(' + (index - value) * 26 + 'px)';
   stage?.select(panel.id, progress);
 }
@@ -108,18 +113,19 @@ function animate(time) {
   if (reduced.matches || Math.abs(distance) < .002) {
     render(target);
     frame = null;
+    if (Number.isInteger(target)) history.replaceState(null, '', '#' + panels[current].id);
     return;
   }
-  render(position + distance * (1 - Math.exp(-dt / (scrubbing ? 38 : 100))));
+  render(position + distance * (1 - Math.exp(-dt / 86)));
   frame = requestAnimationFrame(animate);
 }
-function move(to, mode = 'navigate') {
-  scrubbing = mode !== 'navigate';
+function move(to, direct = false) {
+  clearTimeout(snap);
   clearTimeout(messageTimer);
   speech.classList.add('hide');
   idle();
   target = clamp(to);
-  if (mode === 'direct') {
+  if (direct) {
     cancelAnimationFrame(frame);
     frame = null;
     render(target);
@@ -144,11 +150,6 @@ document.addEventListener('click', event => {
 addEventListener('hashchange', () => move(indexOf(location.hash)));
 addEventListener('keydown', event => {
   if (event.target.closest('.github-scroll') || event.altKey || event.metaKey || event.ctrlKey) return;
-  if (event.shiftKey && ['ArrowRight', 'ArrowLeft'].includes(event.key)) {
-    event.preventDefault();
-    move(target + (event.key === 'ArrowRight' ? 1 : -1) / steps, 'direct');
-    return;
-  }
   const base = Math.round(target);
   const keys = {ArrowRight:base+1, ArrowDown:base+1, ArrowLeft:base-1, ArrowUp:base-1, Home:0, End:last};
   if (Object.hasOwn(keys,event.key)) {
@@ -171,16 +172,20 @@ rail.onpointerdown = event => {
   if (event.button || drag) return;
   rail.setPointerCapture(event.pointerId);
   drag = event.pointerId;
-  move(coordinate(event), 'direct');
+  move(coordinate(event), true);
 };
 rail.onpointermove = event => {
   const x = coordinate(event);
-  magnify(x);
-  if (drag === event.pointerId) move(x, 'direct');
+  if (drag === event.pointerId) move(x, true);
+  else if (!frame) {
+    clearTimeout(settleTicks);
+    magnify(x);
+  }
 };
-rail.onpointerleave = () => magnify(-1);
+rail.onpointerleave = () => { if (!frame) magnify(-1); };
 rail.onlostpointercapture = () => {
   drag = null;
+  move(Math.round(position));
 };
 function canScroll(delta) {
   return delta > 0 ? copy.scrollTop + copy.clientHeight < copy.scrollHeight - 1 : copy.scrollTop > 1;
@@ -191,10 +196,8 @@ addEventListener('wheel', event => {
   const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
   if (copy.contains(event.target) && canScroll(delta)) return;
   event.preventDefault();
-  // Keep fractional positions after input ends. Only explicit navigation seeks a stop.
-  const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? innerHeight : 1;
-  const pixels = Math.max(-120, Math.min(120, delta * unit));
-  move((scrubbing ? target : position) + pixels / 1200, 'wheel');
+  move(target + delta * (event.deltaMode ? .19 : .0056));
+  snap = setTimeout(() => move(Math.round(target)), 155);
 }, {passive:false});
 let swipe;
 addEventListener('touchstart', event => {
@@ -210,9 +213,10 @@ addEventListener('touchmove', event => {
   }
   event.preventDefault();
   swipe.active = true;
-  move(swipe.start + dy / 540, 'direct');
+  move(swipe.start + dy / 180, true);
 }, {passive:false});
 function release() {
+  if (swipe?.active) move(Math.round(position));
   swipe = null;
 }
 addEventListener('touchend', release);
