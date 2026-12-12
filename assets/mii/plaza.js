@@ -276,6 +276,7 @@ try {
     context:canvas.getContext('webgl2', {alpha:true, antialias:true}),
     downloadResume:() => $('[data-resume-download]').click(),
     onReaction:type => {
+      if (type === 'sleep' && !reduced.matches) sleep.hidden = false;
       if (type === 'tap') {
         clearTimeout(tapBurstTimer);
         tapBurst += 1;

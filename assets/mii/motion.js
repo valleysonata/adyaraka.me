@@ -85,7 +85,11 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
     const blink = quiet || blinkAge > .18 ? 0 : Math.sin(Math.PI * blinkAge / .18);
     const idle = elapsed - lastActivity;
     const idlePhase = Math.max(0, idle - 10) % 12;
+    const prevDozing = dozing;
     dozing = !quiet && idle >= 10;
+    if (dozing && (!prevDozing || Math.floor((idle - 10) / 4) > Math.floor((idle - delta - 10) / 4))) {
+      onReaction('sleep');
+    }
 
     const pose = poses[section];
     const weight = quiet ? 1 : smoothstep(phase, 0, 1);
