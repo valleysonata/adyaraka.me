@@ -49,37 +49,11 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
   const armWeights = [0, 0];
   const wristRolls = [0, 0];
 
-  // Keep the ruler responsive, but never compress a whole gesture into a wheel event.
-  let phase = 1, targetPhase = 1, destination;
+  // The playhead is the only clock for section transitions.
+  let phase = 1;
   function select(next, progress) {
-    if (destination !== next || targetPhase !== progress) activity();
-    if (!destination) {
-      enter(next);
-      phase = progress;
-    }
-    destination = next;
-    targetPhase = progress;
-  }
-
-  function advancePose(delta) {
-    if (!destination) return;
-    if (reduced.matches) {
-      enter(destination);
-      phase = targetPhase;
-      return;
-    }
-    // Return to neutral before changing props. A reversal picks up from
-    // the current pose, and quick skips go straight to the latest section.
-    const remaining = (destination === section ? targetPhase : 0) - phase;
-    const duration = section === 'education'
-      ? (remaining < 0 ? .82 : 1.09)
-      : (remaining < 0 ? .52 : .8);
-    const step = delta / duration;
-    phase += clamp(remaining, -step, step);
-    if (phase === 0) enter(destination);
-  }
-
-  function enter(next) {
+    if (phase !== progress) activity();
+    phase = progress;
     if (section === next) return;
     section = next;
     age = 0;
@@ -99,7 +73,6 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
   function activity() { lastActivity = elapsed; }
 
   function tick(delta, gaze) {
-    advancePose(delta);
     elapsed += delta;
     age += delta;
     reactionAge += delta;

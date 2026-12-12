@@ -74,7 +74,7 @@ function idle() {
 
 let stage, current = -1, notch, progress = 1;
 let position = clamp(indexOf(location.hash)), target = position;
-let frame, snap, drag, previousTime, settleTicks;
+let frame, drag, settleTicks, origin, started, duration;
 function render(value) {
   // Follow the displayed playhead, including the glide to the nearest stop.
   if (value !== position && !reduced.matches) {
@@ -106,31 +106,31 @@ function render(value) {
   stage?.select(panel.id, progress);
 }
 function animate(time) {
-  // A queued frame can predate the input that started this animation.
-  const dt = Math.max(0, Math.min(50, time - previousTime));
-  previousTime = time;
-  const distance = target - position;
-  if (reduced.matches || Math.abs(distance) < .002) {
-    render(target);
+  const t = reduced.matches ? 1 : Math.min(1, Math.max(0, time - started) / duration);
+  // Ease the ends while leaving time for the handoff at the middle.
+  const eased = t * .65 + .35 * t * t * (3 - 2 * t);
+  render(t === 1 ? target : origin + (target - origin) * eased);
+  if (t < 1) {
+    frame = requestAnimationFrame(animate);
+  } else {
     frame = null;
-    if (Number.isInteger(target)) history.replaceState(null, '', '#' + panels[current].id);
-    return;
+    history.replaceState(null, '', '#' + panels[current].id);
   }
-  render(position + distance * (1 - Math.exp(-dt / 86)));
-  frame = requestAnimationFrame(animate);
 }
 function move(to, direct = false) {
-  clearTimeout(snap);
+  cancelAnimationFrame(frame);
   clearTimeout(messageTimer);
   speech.classList.add('hide');
   idle();
   target = clamp(to);
   if (direct) {
-    cancelAnimationFrame(frame);
     frame = null;
     render(target);
-  } else if (!frame) {
-    previousTime = performance.now();
+  } else {
+    origin = position;
+    started = performance.now();
+    const education = panels[current].id === 'education' || panels[target].id === 'education';
+    duration = Math.max(1, Math.min(1, Math.abs(target - origin)) * (education ? 1540 : 1250));
     frame = requestAnimationFrame(animate);
   }
 }
@@ -190,18 +190,31 @@ rail.onlostpointercapture = () => {
 function canScroll(delta) {
   return delta > 0 ? copy.scrollTop + copy.clientHeight < copy.scrollHeight - 1 : copy.scrollTop > 1;
 }
+// A trackpad can keep sending momentum events well after the fingers lift.
+let lastWheel = -Infinity, wheelDistance = 0, consumed = false;
 addEventListener('wheel', event => {
   if (!audio && navigator.userActivation?.hasBeenActive) unlock();
   if (event.ctrlKey || drag || event.target.closest('.github-scroll')) return;
   const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
   if (copy.contains(event.target) && canScroll(delta)) return;
   event.preventDefault();
-  move(target + delta * (event.deltaMode ? .19 : .0056));
-  snap = setTimeout(() => move(Math.round(target)), 155);
+  const now = event.timeStamp;
+  if (now - lastWheel > 340) {
+    consumed = false;
+    wheelDistance = 0;
+  }
+  lastWheel = now;
+  if (frame || swipe) consumed = true;
+  if (consumed) return;
+  const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? innerHeight : 1;
+  wheelDistance += delta * unit;
+  if (Math.abs(wheelDistance) < 40) return;
+  consumed = true;
+  move(current + Math.sign(wheelDistance));
 }, {passive:false});
 let swipe;
 addEventListener('touchstart', event => {
-  if (event.touches.length !== 1 || event.target.closest('#sound,footer,.github-scroll')) return;
+  if (frame || drag || event.touches.length !== 1 || event.target.closest('#sound,footer,.github-scroll')) return;
   swipe = {y:event.touches[0].clientY, start:position};
 }, {passive:true});
 addEventListener('touchmove', event => {
@@ -212,18 +225,19 @@ addEventListener('touchmove', event => {
     return;
   }
   event.preventDefault();
-  swipe.active = true;
-  move(swipe.start + dy / 180, true);
+  if (!swipe.active && Math.abs(dy) >= 44) {
+    swipe.active = true;
+    move(swipe.start + Math.sign(dy));
+  }
 }, {passive:false});
 function release() {
-  if (swipe?.active) move(Math.round(position));
   swipe = null;
 }
 addEventListener('touchend', release);
 addEventListener('touchcancel', release);
 
 try {
-  const {mountMii} = await import('./stage.js?v=3');
+  const {mountMii} = await import('./stage.js?v=4');
   const canvas = $('canvas');
   stage = await mountMii({
     canvas, viewport:$('#stage'), reduced,
