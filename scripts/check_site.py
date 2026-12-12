@@ -49,9 +49,10 @@ def check(base_url=None):
         source = read(name)
         page = Page(source)
         assert page.headers == int(name != 'index.html'), name
-        required = ['/about', '/projects', *social]
+        required = list(social)
+        assert not {'/projects','/about','/news'}.intersection(page.links)
         if name != 'index.html':
-            required.append('/')
+            required.extend(['/', '/#projects', '/#about'])
         assert all(link in page.links for link in required), name
         assert source.count('/assets/site.css') == 1
         assert source.count('/assets/site.js') == 1
@@ -75,7 +76,7 @@ def check(base_url=None):
     assert Page(experience).links == ['/research/coffee-shop-operational-waste']
     resume_path = '/assets/Adyaraka_Banyu_Langit_Resume.pdf'
     before, resume = home.split('id="resume"', 1)
-    assert resume_path not in before and resume_path in resume and 'href="/about"' in resume
+    assert resume_path not in before and resume.count(resume_path) == 2
     assert 'github-meta' not in home and 'github-count' not in home
     rendered = homepage.days
     assert len(rendered) == len(days)
@@ -85,7 +86,7 @@ def check(base_url=None):
     assert snapshot['source'] == 'https://api.github.com/graphql'
     assert '.site-header' in read('assets/site.css')
     assert 'github-calendar' in read('assets/site.js')
-    print('PASS: Plaza and five shared headers; existing links and assets; contribution calendar matches the GitHub snapshot.')
+    print('PASS: Plaza and two shared headers; existing links and assets; contribution calendar matches the GitHub snapshot.')
 
 
 if __name__ == '__main__':

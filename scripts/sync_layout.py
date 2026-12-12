@@ -11,7 +11,7 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ['index.html', 'about.html', 'projects.html', 'news.html',
+PAGES = ['index.html',
          'research/index.html', 'research/coffee-shop-operational-waste.html']
 BRAND_ICON = 'mii/plaza-mark.svg'
 FAVICON = 'mii/orange-dot.svg'
@@ -23,25 +23,6 @@ def asset_version(name):
 
 def plain(markup):
     return html.unescape(re.sub('<[^>]+>', '', markup)).strip()
-
-
-def featured_projects():
-    # The Projects page remains the source of truth; no duplicated project data.
-    source = (ROOT/'projects.html').read_text(encoding='utf-8')
-    cards = re.findall(r'<a class="project-card".*?</a>', source, re.S)[:3]
-    assert len(cards) >= 2, 'Featured section needs at least two existing projects'
-    output = []
-    for card in cards:
-        href = re.search(r'href="([^"]+)"', card)[1]
-        image, alt = re.search(r'<img src="([^"]+)" alt="([^"]*)"', card).groups()
-        title = plain(re.search(r'<h3\b[^>]*>(.*?)<span', card, re.S)[1])
-        description = plain(re.search(r'<p class="card-desc"[^>]*>(.*?)</p>', card, re.S)[1])
-        tags = re.search(r'<div class="card-tags">(.*?)</div>', card, re.S)[1]
-        output.append(f'''<a class="featured-project reveal" href="{html.escape(href)}" target="_blank" rel="noreferrer">
-  <img src="/{image}" alt="{html.escape(alt)}" loading="lazy" width="480" height="260">
-  <div class="featured-project-body"><h3>{html.escape(title)}</h3><p>{html.escape(description)}</p><div class="featured-tags">{tags}</div></div>
-</a>''')
-    return '\n'.join(output)
 
 
 def github_activity():
