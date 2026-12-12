@@ -35,6 +35,9 @@ article{margin-bottom:18px}
 ul{padding:0;list-style:none;margin-top:10px}
 li a{padding:9px 0;border-bottom:1px solid #10102012;line-height:1.3}
 li a svg:last-child{margin-left:auto;width:15px}
+#research h3{line-height:1.35;margin-bottom:8px}
+#research h2{font-size:clamp(27px,3.4vw,36px)}
+.plaza-projects img[src*="project-apple"]{border-radius:0;padding:2px}
 li img{flex:none;width:32px;height:32px;object-fit:contain;border-radius:7px}
 small{display:block;font-size:13px}
 .plaza-actions,section summary{margin-top:14px;font-size:14px;flex-wrap:wrap}
@@ -48,7 +51,7 @@ canvas,#stage img{width:100%;height:100%;object-fit:contain}
 #rail:active{cursor:grabbing}
 #rail i{height:16px;width:1px;background:#acadb3;transition:transform .14s}
 #rail i.major{height:28px;background:#54555c}
-#needle{position:absolute;top:8px;height:48px;width:2px;background:var(--accent);transform:translateX(-50%);z-index:1;pointer-events:none}
+#needle{position:absolute;left:0;will-change:transform;top:8px;height:48px;width:2px;background:var(--accent);transform:translateX(-50%);z-index:1;pointer-events:none}
 #needle:before{content:'';position:absolute;top:-8px;left:-4px;border:5px solid transparent;border-top:7px solid var(--accent)}
 #needle span{position:absolute;top:55px;left:1px;transform:translateX(-50%);font-size:12px;text-transform:uppercase;color:var(--ink)}
 @media(max-width:990px){
@@ -65,7 +68,10 @@ main:has(#projects.active,#open-source.active){grid-template-rows:38% 62%}
 #about p+p{margin-top:.75em}
 .plaza-education h3{font-size:16px}
 .plaza-education article{margin-bottom:12px}
-#stage{grid-row:1;height:100%}
+/* Scale the rendered canvas without rebuilding the WebGL buffer on every frame. */
+#stage{grid-row:1;align-self:start;height:40.88dvh;transform-origin:top center;transition:transform .48s ease}
+main:not(:has(#home.active)) #stage{transform:scale(.768)}
+main:has(#projects.active,#open-source.active) #stage{transform:scale(.679)}
 #speech{font-size:12px;right:0;left:auto;top:auto;bottom:98%;max-width:90%;padding:8px 12px}
 .copy{padding:0 2%;align-self:start;margin-top:8px;max-height:calc(100% - 8px)}
 #home{text-align:center;justify-content:center}
@@ -112,12 +118,10 @@ h1,h2{font-size:28px}
 
 /* Keep the complete year visible beside the character. */
 .plaza-calendar .home-section{padding-top:20px}
-.plaza-calendar .home-section-heading{border:0;padding:0;margin-bottom:4px}
-.plaza-calendar :is(h2,.github-count strong){color:var(--ink)}
+.plaza-calendar .home-section-heading{border:0;padding:0;margin-bottom:10px}
 .plaza-calendar .github-profile{color:var(--soft);font-size:13px;gap:5px}
 .plaza-calendar .github-profile:hover{color:var(--accent)}
 .plaza-calendar .github-card{padding:0;border:0;background:none}
-.plaza-calendar .github-count{font-size:13px;margin-bottom:10px;color:var(--soft)}
 .plaza-calendar .github-scroll{padding:0;overflow:visible}
 .plaza-calendar .github-calendar{min-width:0;--gap:1.5px;--heat-0:#e6e7eb;--heat-1:#afe8b7;--heat-2:#56c683;--heat-3:#289a5a;--heat-4:#15643d}
 .plaza-calendar .github-weekdays{display:none}
@@ -126,11 +130,8 @@ h1,h2{font-size:28px}
 .plaza-calendar .github-months span:last-child{grid-column:-4 / -1!important;justify-self:end}
 .plaza-calendar .gh-day{border-radius:1px}
 .plaza-calendar .gh-day:is(:hover,:focus-visible){outline-color:var(--ink)}
-.plaza-calendar .github-meta{margin-top:8px;flex-flow:row wrap;align-items:center;font-size:10px;gap:4px;color:var(--soft)}
-.plaza-calendar .github-legend i{width:7px;height:7px;border-radius:1px}
 @media(max-width:760px){
  #open-source .plaza-contributions li a{padding:5px 0}
  #open-source .plaza-contributions{margin-top:5px}
  .plaza-calendar .home-section{padding-top:10px}
- .plaza-calendar .github-count{margin-bottom:6px}
 }

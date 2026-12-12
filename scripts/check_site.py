@@ -13,10 +13,13 @@ class Page(HTMLParser):
     def __init__(self, source):
         super().__init__()
         self.links, self.days, self.headers = [], [], 0
+        self.panels = []
         self.feed(source)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == 'section' and 'plaza-panel' in attrs.get('class', '').split():
+            self.panels.append(attrs['id'])
         if tag == 'a':
             self.links.append(attrs.get('href'))
         if tag == 'header' and attrs.get('class') == 'site-header':
@@ -65,7 +68,13 @@ def check(base_url=None):
     assert (ROOT/'assets/BH_Accretion_Disk_Sim_360_1080.webm').is_file()
     snapshot = json.loads(read('assets/github-contributions.json'))
     days = [day for week in snapshot['weeks'] for day in week['contributionDays']]
-    rendered = Page(home).days
+    homepage = Page(home)
+    assert homepage.panels == ['home', 'about', 'projects', 'open-source', 'experience',
+                               'research', 'education', 'contact']
+    assert '/research/coffee-shop-operational-waste' in homepage.links
+    assert '/research/coffee-shop-operational-waste.pdf' in homepage.links
+    assert 'github-meta' not in home and 'github-count' not in home
+    rendered = homepage.days
     assert len(rendered) == len(days)
     assert sum(int(cell['data-count']) for cell in rendered) == snapshot['totalContributions']
     assert [cell['data-date'] for cell in rendered] == [day['date'] for day in days]

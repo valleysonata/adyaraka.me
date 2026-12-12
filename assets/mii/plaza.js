@@ -5,7 +5,7 @@ const copy = $('.copy'), speech = $('#speech'), sound = $('#sound');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const last = panels.length - 1, steps = 8;
 const clamp = n => Math.max(0, Math.min(last, n));
-const indexOf = hash => panels.findIndex(panel => '#' + panel.id === hash);
+const indexOf = hash => panels.findIndex(panel => '#' + panel.id === (hash === '#resume' ? '#experience' : hash));
 const ticks = Array.from({length:last * steps + 1}, (_, i) => {
   const tick = document.createElement('i');
   if (!(i % steps)) tick.className = 'major';
@@ -18,7 +18,9 @@ let enabled = localStorage.getItem('timelineSound') !== 'off';
 function unlock() {
   if (!enabled || !window.AudioContext) return;
   audio ??= new AudioContext();
-  if (audio.state === 'suspended') audio.resume().catch(() => {});
+  if (audio.state === 'suspended') {
+    audio.resume().catch(() => {});
+  }
 }
 function clickSound(major) {
   if (!enabled || !audio || audio.state !== 'running') return;
@@ -47,6 +49,10 @@ function showSound() {
   sound.setAttribute('aria-label', sound.title);
 }
 showSound();
+// Start immediately where autoplay is allowed. A blocked context resumes on interaction.
+if (enabled && window.AudioContext) {
+  try { audio = new AudioContext(); } catch { /* Retry on a gesture. */ }
+}
 sound.onclick = () => {
   enabled = !enabled;
   showSound();
@@ -77,6 +83,10 @@ function idle() {
 let stage, current = -1, notch, progress = 1;
 let position = clamp(indexOf(location.hash)), target = position;
 let frame, snap, drag, previousTime, settleTicks;
+let railWidth = rail.clientWidth;
+function placeNeedle() {
+  needle.style.transform = 'translate3d(' + (railWidth * position / last) + 'px,0,0) translateX(-50%)';
+}
 function render(value) {
   // Follow the displayed playhead, including the glide to the nearest stop.
   if (value !== position && !reduced.matches) {
@@ -97,11 +107,11 @@ function render(value) {
     panels.forEach(p => p.classList.toggle('active', p === panel));
     copy.scrollTop = 0;
     const label = index ? panel.getAttribute('aria-label') : 'Home';
-    $('#needle span').textContent = label;
+    $('#needle span').textContent = panel.id === 'research' ? 'Research' : label;
     rail.setAttribute('aria-valuenow', index + 1);
     rail.setAttribute('aria-valuetext', label);
   }
-  needle.style.left = 100 * value / last + '%';
+  placeNeedle();
   progress = 1 - 2 * Math.abs(value - index);
   panel.style.opacity = reduced.matches ? 1 : .22 + .78 * Math.min(1, progress * 2.6);
   copy.style.transform = reduced.matches ? '' : 'translateY(' + (index - value) * 26 + 'px)';
@@ -118,7 +128,10 @@ function animate(time) {
     if (Number.isInteger(target)) history.replaceState(null, '', '#' + panels[current].id);
     return;
   }
-  render(position + distance * (1 - Math.exp(-dt / 86)));
+  // Limit abrupt jumps on fast wheels while keeping continuous input responsive.
+  const step = distance * (1 - Math.exp(-dt / 105));
+  const limit = dt * .0032;
+  render(position + Math.max(-limit, Math.min(limit, step)));
   frame = requestAnimationFrame(animate);
 }
 function move(to, direct = false) {
@@ -137,6 +150,10 @@ function move(to, direct = false) {
     frame = requestAnimationFrame(animate);
   }
 }
+new ResizeObserver(() => {
+  railWidth = rail.clientWidth;
+  placeNeedle();
+}).observe(rail);
 render(position);
 if (!current) {
   say('Hi there!');
@@ -194,7 +211,7 @@ function canScroll(delta) {
   return delta > 0 ? copy.scrollTop + copy.clientHeight < copy.scrollHeight - 1 : copy.scrollTop > 1;
 }
 addEventListener('wheel', event => {
-  if (!audio && navigator.userActivation?.hasBeenActive) unlock();
+  if (audio?.state !== 'running' && navigator.userActivation?.hasBeenActive) unlock();
   if (event.ctrlKey || drag) return;
   const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
   if (copy.contains(event.target) && canScroll(delta)) return;
@@ -226,12 +243,12 @@ addEventListener('touchend', release);
 addEventListener('touchcancel', release);
 
 try {
-  const {mountMii} = await import('./stage.js?v=4');
+  const {mountMii} = await import('./stage.js?v=5');
   const canvas = $('canvas');
   stage = await mountMii({
     canvas, viewport:$('#stage'), reduced,
     context:canvas.getContext('webgl2', {alpha:true, antialias:true}),
-    downloadResume:() => $('[data-resume-download]').click(),
+    openPaper:() => $('#paper').click(),
     onReaction:type => {
       if (type === 'sleep' && current === 0 && !reduced.matches) sleep.hidden = false;
       if (type === 'tap') say('Hey!', 1600);

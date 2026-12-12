@@ -5,7 +5,7 @@ import {
 } from './vendor/three.js';
 import { buildProps } from './props.js';
 import { bindBody, HEAD_SCALE } from './official-rig.js';
-import { buildMotion } from './motion.js?v=4';
+import { buildMotion } from './motion.js?v=5';
 import { createFace } from './face.js';
 
 const ACTIVE_FRAME_INTERVAL = 1000 / 60;
@@ -155,7 +155,7 @@ function styleExport(head, renderer) {
   });
 }
 
-export async function mountMii({ canvas, context, viewport, reduced, downloadResume, onReaction }) {
+export async function mountMii({ canvas, context, viewport, reduced, openPaper, onReaction }) {
   const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = SRGBColorSpace;
@@ -187,7 +187,7 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
   const cursor = new Vector2();
   const ndc = new Vector2();
   const ray = new Raycaster();
-  const resume = props.document;
+  const paper = props.document;
   let section = 'home', lastTime = 0, nextFrame = 0, visible = true, lost = false;
   let activeUntil = performance.now() + ACTIVE_WINDOW, gazePending = false;
   let pixelRatio = 1, maxPixelRatio = 1, expensiveFrames = 0, easyFrames = 0;
@@ -228,8 +228,8 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     const { clientWidth: measuredWidth, clientHeight: measuredHeight } = viewport;
     if (!measuredWidth || !measuredHeight) return;
     const compact = measuredWidth < 475;
-    const limit = Math.max(1, Math.min(Math.max(devicePixelRatio, 2), 3,
-      Math.sqrt(1_800_000 / (measuredWidth * measuredHeight))));
+    const limit = Math.max(1, Math.min(Math.max(devicePixelRatio, 1.65), 2.5,
+      Math.sqrt(1_200_000 / (measuredWidth * measuredHeight))));
     if (measuredWidth === width && measuredHeight === height && limit === maxPixelRatio) return;
     width = measuredWidth;
     height = measuredHeight;
@@ -245,17 +245,18 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
   }
 
   function frame(now) {
-    if (now + 1 < nextFrame) return;
-    const interval = now < activeUntil ? ACTIVE_FRAME_INTERVAL : IDLE_FRAME_INTERVAL;
+    const active = now < activeUntil;
+    if (!active && now + 1 < nextFrame) return;
+    const interval = active ? ACTIVE_FRAME_INTERVAL : IDLE_FRAME_INTERVAL;
     const gap = lastTime ? now - lastTime : interval;
-    nextFrame = nextFrame ? Math.max(nextFrame + interval, now - 1) : now + interval;
+    nextFrame = active ? now : Math.max(nextFrame + interval, now + interval * .5);
     lastTime = now;
     const started = performance.now();
     paint(Math.min(gap / 1000, .05));
     const busy = performance.now() - started > 11 || gap > interval * 1.5;
     expensiveFrames = busy ? expensiveFrames + 1 : Math.max(0, expensiveFrames - 1);
     easyFrames = busy ? 0 : easyFrames + 1;
-    const nextRatio = expensiveFrames >= 12 ? Math.max(Math.min(1.5, maxPixelRatio), pixelRatio - .15)
+    const nextRatio = expensiveFrames >= 12 ? Math.max(Math.min(1.2, maxPixelRatio), pixelRatio - .15)
       : easyFrames >= 240 ? Math.min(maxPixelRatio, pixelRatio + .15) : pixelRatio;
     if (nextRatio !== pixelRatio) {
       pixelRatio = nextRatio;
@@ -320,7 +321,7 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     }
   }, { passive: true });
   canvas.addEventListener('click', event => {
-    if (section === 'resume' && resume.visible && hit(resume, event)) downloadResume();
+    if (section === 'research' && paper.visible && hit(paper, event)) openPaper();
     else if (hit(rig.avatar, event)) {
       engage();
       motion.react();
