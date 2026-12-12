@@ -71,7 +71,8 @@ def check(base_url=None):
     homepage = Page(home)
     assert homepage.panels == ['home', 'about', 'projects', 'open-source', 'experience',
                                'education', 'contact', 'resume']
-    assert '/research/coffee-shop-operational-waste' in homepage.links
+    experience = home.split('id="experience"', 1)[1].split('</section>', 1)[0]
+    assert Page(experience).links == ['/research/coffee-shop-operational-waste']
     resume_path = '/assets/Adyaraka_Banyu_Langit_Resume.pdf'
     before, resume = home.split('id="resume"', 1)
     assert resume_path not in before and resume_path in resume and 'href="/about"' in resume

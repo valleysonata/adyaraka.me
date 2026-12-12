@@ -121,7 +121,7 @@ def main():
     assert data['encoding']['contentUrl'] == expected['citation_pdf_url'][0]
     assert data['license'] in article.links
     homepage = Document(fetch('/').decode('utf-8'))
-    assert '/research/' in homepage.links
+    assert ARTICLE in homepage.links
     assert ARTICLE in docs['/research/'].links
     assert ARTICLE + '.pdf' in docs['/research/'].links
     assert ARTICLE + '.pdf' in article.links
