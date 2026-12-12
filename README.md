@@ -1,7 +1,5 @@
 <img width="1917" height="902" alt="image" src="https://github.com/user-attachments/assets/08ca25c5-ff30-4cdd-8241-2161b773db76" />
 
-## adyaraka.me
-
 My little corner of the internet.
 
 An interactive personal portfolio featuring a Mii, a scroll-driven animation timeline, and an unreasonable amount of attention to small details.
