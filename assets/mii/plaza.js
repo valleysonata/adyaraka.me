@@ -58,6 +58,7 @@ sound.onclick = () => {
   showSound();
   unlock();
   clickSound(true);
+  if (stage) say(enabled ? 'Sound on!' : 'Quiet mode.', 1400);
   localStorage.setItem('timelineSound', enabled ? 'on' : 'off');
 };
 addEventListener('pointerdown', unlock);
@@ -66,17 +67,45 @@ addEventListener('keydown', unlock);
 
 const sleep = $('.plaza-sleep');
 sleep.lastElementChild.onanimationend = () => { sleep.hidden = true; };
-let messageTimer, idleTimer;
+let messageTimer, idleTimer, audioHintShown = false;
+const mobile = matchMedia('(max-width:760px)');
+const pick = lines => lines[Math.floor(Math.random() * lines.length)];
+
 function say(text, duration) {
   clearTimeout(messageTimer);
   speech.textContent = text;
   speech.classList.remove('hide');
   if (duration) messageTimer = setTimeout(() => speech.classList.add('hide'), duration);
 }
+
+function soundHint() {
+  if (audioHintShown || !window.AudioContext || (enabled && audio?.state === 'running')) return;
+  audioHintShown = true;
+  if (!enabled) return mobile.matches ? 'Unmute above for ticks.' : 'Unmute below for ticks.';
+  return mobile.matches ? 'Tap for scroll sounds.' : 'Click for scroll sounds.';
+}
+
+function greet() {
+  say(pick(['Hi there!', 'Hey, I’m Raka!', 'Nice to see you!']));
+  messageTimer = setTimeout(() => {
+    say(mobile.matches ? pick(['Swipe to explore.', 'Try a swipe up.'])
+      : pick(['Scroll to explore.', 'Give the ruler a spin.']));
+    messageTimer = setTimeout(() => {
+      const hint = soundHint();
+      if (hint) say(hint, 3600);
+      else speech.classList.add('hide');
+    }, 3200);
+  }, 1900);
+}
+
 function idle() {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
-    if (!document.hidden && !drag && current < last) say('Try the ruler below.', 3200);
+    if (!stage || document.hidden || drag || swipe) return;
+    const hint = current === last ? 'Tap my résumé.' : pick([
+      'Try the ruler below.', 'Drag the orange line.', 'Want to see more?',
+    ]);
+    say(soundHint() || hint, 3200);
   }, 26000);
 }
 
@@ -155,11 +184,6 @@ new ResizeObserver(() => {
   placeNeedle();
 }).observe(rail);
 render(position);
-if (!current) {
-  say('Hi there!');
-  messageTimer = setTimeout(() => say('Scroll to explore.'), 1800);
-} else speech.classList.add('hide');
-idle();
 document.addEventListener('click', event => {
   const link = event.target.closest('a[href^="#"]');
   if (link && indexOf(link.hash) >= 0) {
@@ -243,18 +267,20 @@ addEventListener('touchend', release);
 addEventListener('touchcancel', release);
 
 try {
-  const {mountMii} = await import('./stage.js?v=6');
+  const {mountMii} = await import('./stage.js?v=7');
   const canvas = $('canvas');
   stage = await mountMii({
     canvas, viewport:$('#stage'), reduced,
+    initialPose:() => [panels[current].id, progress],
     context:canvas.getContext('webgl2', {alpha:true, antialias:true}),
     downloadResume:() => $('[data-resume-download]').click(),
     onReaction:type => {
       if (type === 'sleep' && current === 0 && !reduced.matches) sleep.hidden = false;
-      if (type === 'tap') say('Hey!', 1600);
+      if (type === 'tap') say(pick(['Hey!', 'You found me!', 'Oh, hi!']), 1600);
     },
   });
-  stage.select(panels[current].id, progress);
+  if (position === 0 && !frame && !drag) greet();
+  idle();
 } catch (error) {
-  console.warn('Using Mii poster', error);
+  console.warn('3D character unavailable', error);
 }

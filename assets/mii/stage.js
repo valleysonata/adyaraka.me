@@ -155,7 +155,7 @@ function styleExport(head, renderer) {
   });
 }
 
-export async function mountMii({ canvas, context, viewport, reduced, downloadResume, onReaction }) {
+export async function mountMii({ canvas, context, viewport, reduced, initialPose, downloadResume, onReaction }) {
   const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = SRGBColorSpace;
@@ -188,7 +188,12 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
   const ndc = new Vector2();
   const ray = new Raycaster();
   const paper = props.document;
-  let section = 'home', lastTime = 0, nextFrame = 0, visible = true, lost = false;
+  // Wait for the face atlas and use the latest section even if navigation
+  // happened while the models were downloading.
+  await face.ready;
+  let [section, initialProgress] = initialPose();
+  motion.select(section, initialProgress);
+  let lastTime = 0, nextFrame = 0, visible = true, lost = false;
   let activeUntil = performance.now() + ACTIVE_WINDOW, gazePending = false;
   let pixelRatio = 1, maxPixelRatio = 1, expensiveFrames = 0, easyFrames = 0;
   let width = 0, height = 0, bufferDirty = true;
@@ -268,12 +273,13 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
   function updateLoop() {
     lastTime = nextFrame = 0;
     renderer.setAnimationLoop(visible && !document.hidden && !lost && !reduced.matches ? frame : null);
-    if (visible && !document.hidden) paint(reduced.matches ? 0 : .016);
+    if (visible && !document.hidden && (reduced.matches || bufferDirty)) paint();
   }
 
   const observer = new ResizeObserver(resize);
   observer.observe(viewport);
   const visibility = new IntersectionObserver(([entry]) => {
+    if (visible === entry.isIntersecting) return;
     visible = entry.isIntersecting;
     updateLoop();
   });
@@ -284,7 +290,7 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     event.preventDefault();
     lost = true;
     canvas.hidden = true;
-    viewport.dataset.renderer = 'poster';
+    delete viewport.dataset.renderer;
     updateLoop();
   });
   canvas.addEventListener('webglcontextrestored', () => {
@@ -330,9 +336,6 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
 
   resize();
   updateLoop();
-  face.ready.then(() => {
-    if (visible && !document.hidden && reduced.matches) paint();
-  });
   return {
     select(next, progress) {
       section = next;
