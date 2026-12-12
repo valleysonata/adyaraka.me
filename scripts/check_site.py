@@ -49,9 +49,9 @@ def check(base_url=None):
         source = read(name)
         page = Page(source)
         assert page.headers == int(name != 'index.html'), name
-        required = ['/about', '/projects', *social]
+        required = [*social]
         if name != 'index.html':
-            required.append('/')
+            required.extend(['/about', '/projects', '/'])
         assert all(link in page.links for link in required), name
         assert source.count('/assets/site.css') == 1
         assert source.count('/assets/site.js') == 1
@@ -75,7 +75,7 @@ def check(base_url=None):
     assert Page(experience).links == ['/research/coffee-shop-operational-waste']
     resume_path = '/assets/Adyaraka_Banyu_Langit_Resume.pdf'
     before, resume = home.split('id="resume"', 1)
-    assert resume_path not in before and resume_path in resume and 'href="/about"' in resume
+    assert resume_path not in before and resume_path in resume and 'target="_blank"' in resume
     assert 'github-meta' not in home and 'github-count' not in home
     rendered = homepage.days
     assert len(rendered) == len(days)

@@ -1,10 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
- <rect width="128" height="128" rx="28" fill="#606c36"/>
- <g fill="#fffdf4" transform="translate(6 50) scale(.39)">
-  <path d="M18 24C-8 48-5 69 26 67Q39 67 45 58L51 19H40L32 54Q26 62 17 56Q12 52 26 21ZM50 17L54 65L65 67L90 32L89 64L102 64L105 15L93 14L64 48L63 18ZM109 17L106 49C104 71 142 76 150 53L155 15H143L137 49C136 60 118 61 119 47L122 17Z"/>
-  <path d="M190 33C188 14 156 21 159 36C161 48 192 39 188 54C186 65 162 66 157 54" fill="none" stroke="#fffdf4" stroke-width="9"/>
-  <text x="149" y="19" font-size="16" font-family="Arial,sans-serif" font-weight="bold">JKT.</text>
-  <text x="189" y="67" font-size="89" font-family="Georgia,serif" textLength="107" lengthAdjust="spacingAndGlyphs">ual</text>
-  <path d="M222 79L253 5L225 78Z"/>
- </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <path d="M14 48 L34 72 L68 82 L90 64 L70 32 L46 62 Z" fill="#111"/>
+  <path d="M14 34 L46 18 L70 32 L70 48 L46 62 L14 48 Z" fill="#111" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M35 35 L41 35" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
 </svg>

@@ -266,6 +266,7 @@ function release() {
 addEventListener('touchend', release);
 addEventListener('touchcancel', release);
 
+let tapCount = 0, lastTap = 0;
 try {
   const {mountMii} = await import('./stage.js?v=7');
   const canvas = $('canvas');
@@ -276,10 +277,19 @@ try {
     downloadResume:() => $('[data-resume-download]').click(),
     onReaction:type => {
       if (type === 'sleep' && current === 0 && !reduced.matches) sleep.hidden = false;
-      if (type === 'tap') say(pick(['Hey!', 'You found me!', 'Oh, hi!']), 1600);
+      if (type === 'tap') {
+        const now = performance.now();
+        if (now - lastTap > 4000) tapCount = 0;
+        lastTap = now;
+        tapCount += 1;
+        if (tapCount <= 2) say(pick(['Hi!', 'Hey!', 'Hello!', 'Hey there!']), 1600);
+        else if (tapCount >= 6) {
+          say('Bro.', 1600);
+          tapCount = 0;
+        }
+      }
     },
   });
-  if (position === 0 && !frame && !drag) greet();
   idle();
 } catch (error) {
   console.warn('3D character unavailable', error);

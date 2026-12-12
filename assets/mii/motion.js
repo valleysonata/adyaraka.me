@@ -85,7 +85,7 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
     const blink = quiet || blinkAge > .18 ? 0 : Math.sin(Math.PI * blinkAge / .18);
     const idle = elapsed - lastActivity;
     const idlePhase = Math.max(0, idle - 8) % 12;
-    const gettingSleepy = !quiet && section === 'home' && age > 7 && idle >= 8 && idlePhase < 3;
+    const gettingSleepy = !quiet && section === 'home' && age > 7 && idle >= 8;
     if (gettingSleepy && !dozing) onReaction('sleep');
     dozing = gettingSleepy;
 
@@ -124,7 +124,7 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
       if (section === 'open-source') onReaction('spark');
     }
     const expression = section === 'home'
-      ? dozing ? 'sleepy' : age > 7 && wave > .45 ? 'smile' : 'neutral'
+      ? dozing ? 'sleepy' : wave > .45 ? 'smile' : 'neutral'
       : sectionFaces[section];
     const slowRest = dozing ? smoothstep(idlePhase, .45, 1.2) * (1 - smoothstep(idlePhase, 2, 2.75)) : 0;
     face.update(expression, Math.max(blink, slowRest), delta, quiet);

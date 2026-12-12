@@ -37,7 +37,7 @@ p,small{color:var(--soft)}
 ul{padding:0;list-style:none;margin-top:10px}
 li a{padding:9px 0;border-bottom:1px solid #10102012;line-height:1.3}
 li a svg:last-child{margin-left:auto;width:15px}
-.plaza-projects img[src*="project-apple"]{border-radius:0;padding:2px}
+.plaza-projects img[src*="project-apple"],.plaza-projects img[src*="project-unusual"]{border-radius:0;padding:2px}
 li img{flex:none;width:32px;height:32px;object-fit:contain;border-radius:7px}
 small{display:block;font-size:13px}
 .plaza-actions,section summary{margin-top:14px;font-size:14px;flex-wrap:wrap}
