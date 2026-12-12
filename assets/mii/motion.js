@@ -5,7 +5,7 @@ const hand = new Vector3();
 
 const rest = [[-.39, -.122, .024], [.39, -.122, -.016]];
 const poses = {
-  home: { turn: .09, pitch: 0, roll: -.018, hands: rest, palms: [0,0] },
+  home: { turn: .32, pitch: 0, roll: -.018, hands: rest, palms: [0,0] },
   about: { turn: -.10, pitch: -.02, roll: -.055, hands: [[-.43,-.06,.08],[.36,.05,.17]], palms: [0,-.28] },
   projects: { turn: .54, pitch: .16, roll: .015, hands: [[-.24,.25,.45],[.24,.25,.45]], palms: [-.95,-.95] },
   education: { turn: -.21, pitch: .09, roll: -.021, hands: [[-.34,.19,.44],[.34,.19,.44]], palms: [-.78,-.78] },
@@ -44,12 +44,15 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
   const laptop = activeProps.find(cue => cue.name === 'laptop');
   const book = activeProps.find(cue => cue.name === 'book');
   const capPath = new Vector3(), capDestination = new Vector3();
-  let capProgress = 0;
+
   const wrists = rest.map(values => new Vector3(...values));
   const armWeights = [0, 0];
   const wristRolls = [0, 0];
 
-  function select(next) {
+  // Distance from the nearest stop sets local animation time in both directions.
+  let phase = 1;
+  function select(next, progress) {
+    phase = progress;
     if (section === next) return;
     section = next;
     age = 0;
@@ -63,7 +66,7 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
     reactionAge = 0;
     lastActivity = elapsed;
     if (section === 'home') waveShown = false;
-    else if (!reduced.matches) onReaction('spark');
+    else if (!reduced.matches) onReaction('tap');
   }
 
   function activity() { lastActivity = elapsed; }
@@ -86,8 +89,10 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
     dozing = gettingSleepy;
 
     const pose = poses[section];
+    const weight = quiet ? 1 : smoothstep(phase, 0, 1);
+    const localTime = phase * (section === 'education' ? 1.09 : 1);
     const education = section === 'education';
-    capProgress = quiet ? Number(education) : clamp(capProgress + (education ? delta / .85 : -delta * 2.5), 0, 1);
+    const capProgress = education ? (quiet ? 1 : Math.min(1, localTime / .85)) : 0;
     const liftCap = smoothstep(capProgress, 0, .39);
     const tossCap = smoothstep(capProgress, .38, 1);
     const watchCap = quiet || !education ? 0 : smoothstep(capProgress, .38, .66) * (1 - smoothstep(capProgress, .78, 1));
@@ -96,16 +101,16 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
     const nod = quiet || reactionAge > .58 ? 0 : Math.sin(Math.PI * reactionAge / .58) * .17;
     const track = !quiet && (section === 'home' || section === 'about') ? gaze : still;
     const blend = (from, to, rate = 10) => quiet ? to : damp(from, to, rate, delta);
-    rig.avatar.rotation.y = blend(rig.avatar.rotation.y, pose.turn);
-    rig.updateIdle(quiet ? 0 : delta, pose.roll + sway * .42);
-    rig.head.rotation.x = blend(rig.head.rotation.x, pose.pitch + breathe - track.y * .115 + nod - watchCap * .20 + (dozing ? .115 : 0));
+    rig.avatar.rotation.y = blend(rig.avatar.rotation.y, pose.turn * weight);
+    rig.updateIdle(quiet ? 0 : delta, pose.roll * weight + sway * .42);
+    rig.head.rotation.x = blend(rig.head.rotation.x, pose.pitch * weight + breathe - track.y * .115 + nod - watchCap * .20 + (dozing ? .115 : 0));
     rig.head.rotation.y = blend(rig.head.rotation.y, track.x * .27);
     rig.head.rotation.z = blend(rig.head.rotation.z, -.024 + sway * .7 + (dozing ? -.06 : track.x * .035));
 
     const waveTime = Math.min(age, reactionAge);
-    const wave = section === 'home' && !quiet
+    const wave = weight * (section === 'home' && !quiet
       ? smoothstep(waveTime, .10, .55) * (1 - smoothstep(waveTime, 1.80, 2.22))
-      : 0;
+      : 0);
     const waveSwing = Math.sin((waveTime - .56) * 13) *
       smoothstep(waveTime, .47, .73) * (1 - smoothstep(waveTime, 1.59, 1.90));
     if (wave > .86 && !waveShown) {
@@ -140,12 +145,11 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
       props.cap.scale.setScalar(lerp(.14, 1, smoothstep(capProgress, 0, .65)));
     }
 
-    const offer = section === 'contact' && !quiet ? smoothstep(age, .43, .99) : 0;
+    const offer = section === 'contact' && !quiet ? smoothstep(localTime, .43, .99) : 0;
     let carried;
     for (const cue of activeProps) {
       const shown = section === cue.section;
-      const draw = shown && (quiet || age >= (cue.delay ?? .02));
-      cue.progress = quiet ? Number(draw) : clamp(cue.progress + (draw ? delta / cue.time : -delta * 2.8), 0, 1);
+      cue.progress = !shown ? 0 : quiet ? 1 : clamp((localTime - (cue.delay ?? .02)) / cue.time, 0, 1);
       const eased = smoothstep(cue.progress, 0, 1);
       const [x, y, z] = cue.to;
       cue.offset.set(
@@ -167,7 +171,7 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
     props.hinge.rotation.x = lerp(-Math.PI / 2 + .13, .29, smoothstep(laptop.progress, .48, 1));
     const bookAngle = lerp(1.42, .19, smoothstep(book.progress, .23, .91));
     props.book.children.forEach((cover, index) => { cover.rotation.z = index === 0 ? -bookAngle : bookAngle; });
-    const typing = section === 'projects' && !quiet ? smoothstep(age, .51, .83) : 0;
+    const typing = section === 'projects' && !quiet ? smoothstep(localTime, .51, .83) : 0;
     const useCapHand = education && !quiet ? 1 - smoothstep(capProgress, .41, .88) : 0;
     const mayType = reactionAge < 1.5 ? 1.7 : 1;
     wrists.forEach((wrist, i) => {
@@ -193,7 +197,7 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
       hand.z += offer * .075;
       wrist.set(blend(wrist.x, hand.x, 13), blend(wrist.y, hand.y, 16), blend(wrist.z, hand.z, 13));
       const baseWeight = section === 'home' ? (i === 0 ? wave : 0) : section === 'about' ? .45 + talk * .55 : 1;
-      armWeights[i] = blend(armWeights[i], baseWeight, 11);
+      armWeights[i] = blend(armWeights[i], baseWeight * weight, 11);
       const wristRoll = pose.palms[i] - (i === 0 ? wave * (.48 + waveSwing * .48) : 0);
       wristRolls[i] = blend(wristRolls[i], wristRoll, 14);
       if (armWeights[i] > .001) rig.aimArm(i, wrist, armWeights[i], wristRolls[i]);

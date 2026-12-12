@@ -328,11 +328,11 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     if (visible && !document.hidden && reduced.matches) paint();
   });
   return {
-    select(next) {
+    select(next, progress) {
       section = next;
-      motion.select(next);
+      motion.select(next, progress);
       engage();
-      updateLoop();
+      if (reduced.matches) paint();
     },
   };
 }
