@@ -1,6 +1,7 @@
 @font-face{font-family:Montreal;src:url("./vendor/PPNeueMontreal-Medium.woff2") format("woff2");font-weight:400 500;font-display:swap}
 :root{--ink:#202023;--soft:#686971;--accent:#ff692d;--paper:#f8f8fa;--text:var(--ink);--muted:var(--soft);--border:#ddd}
 *{box-sizing:border-box}
+::selection{background:transparent;color:inherit;text-decoration:underline wavy var(--accent);text-decoration-thickness:1.5px;text-underline-offset:3px}
 body{margin:0;background:radial-gradient(ellipse at 52% 42%,#fff 0%,transparent 69%),var(--paper);color:var(--ink);font:15px/1.5 Montreal,"Helvetica Neue",Arial,sans-serif;height:100dvh;display:grid;grid-template-rows:9% 68% 23%;overflow:hidden;overscroll-behavior:none}
 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .plaza-symbols,.plaza-panel-caption,nav svg,section:not(.active).plaza-panel,#stage:not([data-renderer=webgl]) :is(#speech,.plaza-sleep){display:none}
