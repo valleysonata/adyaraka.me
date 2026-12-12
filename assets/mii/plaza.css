@@ -31,7 +31,7 @@ p,small{color:var(--soft)}
 #about p+p{margin-top:1em}
 .plaza-timeline article+article{margin-top:22px}
 .plaza-timeline h3{font-size:17px;line-height:1.25;margin-bottom:4px}
-.plaza-education h3{font-weight:500}
+.copy :is(h3,strong){font-weight:500}
 .plaza-education-aside{display:flex;flex-wrap:wrap;gap:0 12px;font-size:14px}
 .plaza-meta{font-size:14px}
 .role-summary{margin-top:16px;line-height:1.55;max-width:44ch}
