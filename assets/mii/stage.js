@@ -5,7 +5,7 @@ import {
 } from './vendor/three.js';
 import { buildProps } from './props.js';
 import { bindBody, HEAD_SCALE } from './official-rig.js';
-import { buildMotion } from './motion.js';
+import { buildMotion } from './motion.js?v=2';
 import { createFace } from './face.js';
 
 const ACTIVE_FRAME_INTERVAL = 1000 / 60;

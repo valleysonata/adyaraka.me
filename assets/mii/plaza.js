@@ -3,7 +3,7 @@ const panels = [...document.querySelectorAll('.plaza-panel')];
 const rail = $('#rail'), needle = $('#needle');
 const copy = $('.copy'), speech = $('#speech'), sound = $('#sound');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const last = panels.length - 1, steps = 8;
+const last = panels.length - 1, steps = 16;
 const clamp = n => Math.max(0, Math.min(last, n));
 const indexOf = hash => panels.findIndex(panel => '#' + panel.id === hash);
 const ticks = Array.from({length:last * steps + 1}, (_, i) => {
@@ -23,17 +23,23 @@ function unlock() {
 function clickSound(major) {
   if (!enabled || !audio || audio.state !== 'running') return;
   const now = audio.currentTime;
-  if (!major && now - lastTick < .045) return;
+  if (now - lastTick < (major ? .025 : .065)) return;
   lastTick = now;
-  const source = audio.createOscillator(), volume = audio.createGain();
-  source.type = 'triangle';
-  source.frequency.setValueAtTime(major ? 1250 : 1950, now);
-  source.frequency.exponentialRampToValueAtTime(major ? 440 : 850, now + .016);
-  volume.gain.setValueAtTime(major ? .085 : .037, now);
-  volume.gain.exponentialRampToValueAtTime(.0001, now + (major ? .075 : .023));
-  source.connect(volume).connect(audio.destination);
-  source.start(now);
-  source.stop(now + .08);
+  // Short, damped pulses with a quieter overtone for phone speakers.
+  const length = major ? .052 : .032;
+  const pitch = major ? 165 : 205;
+  for (const harmonic of [1, 2]) {
+    const source = audio.createOscillator(), volume = audio.createGain();
+    const peak = (major ? .16 : .095) * (harmonic === 1 ? 1 : .28);
+    source.frequency.setValueAtTime(pitch * harmonic * 1.24, now);
+    source.frequency.exponentialRampToValueAtTime(pitch * harmonic, now + .009);
+    volume.gain.setValueAtTime(0, now);
+    volume.gain.linearRampToValueAtTime(peak, now + .002);
+    volume.gain.exponentialRampToValueAtTime(.00001, now + length);
+    source.connect(volume).connect(audio.destination);
+    source.start(now);
+    source.stop(now + length);
+  }
 }
 function showSound() {
   sound.setAttribute('aria-pressed', enabled);
@@ -68,7 +74,7 @@ function idle() {
 
 let stage, current = -1, notch, progress = 1;
 let position = clamp(indexOf(location.hash)), target = position;
-let frame, snap, drag, previousTime;
+let frame, drag, previousTime, scrubbing;
 function render(value) {
   position = value;
   const index = Math.round(value), panel = panels[index];
@@ -79,6 +85,7 @@ function render(value) {
   }
   notch = nextNotch;
   if (current !== index) {
+    if (current !== -1) history.replaceState(null, '', '#' + panel.id);
     current = index;
     panels.forEach(p => p.classList.toggle('active', p === panel));
     copy.scrollTop = 0;
@@ -89,7 +96,7 @@ function render(value) {
   }
   needle.style.left = 100 * value / last + '%';
   progress = 1 - 2 * Math.abs(value - index);
-  panel.style.opacity = reduced.matches ? 1 : .22 + .78 * Math.min(1, progress * 2.6);
+  panel.style.opacity = reduced.matches ? 1 : .72 + .28 * Math.min(1, progress * 2.6);
   panel.style.transform = reduced.matches ? '' : 'translateY(' + (index - value) * 26 + 'px)';
   stage?.select(panel.id, progress);
 }
@@ -101,19 +108,18 @@ function animate(time) {
   if (reduced.matches || Math.abs(distance) < .002) {
     render(target);
     frame = null;
-    if (Number.isInteger(target)) history.replaceState(null, '', '#' + panels[current].id);
     return;
   }
-  render(position + distance * (1 - Math.exp(-dt / 86)));
+  render(position + distance * (1 - Math.exp(-dt / (scrubbing ? 38 : 100))));
   frame = requestAnimationFrame(animate);
 }
-function move(to, direct = false) {
-  clearTimeout(snap);
+function move(to, mode = 'navigate') {
+  scrubbing = mode !== 'navigate';
   clearTimeout(messageTimer);
   speech.classList.add('hide');
   idle();
   target = clamp(to);
-  if (direct) {
+  if (mode === 'direct') {
     cancelAnimationFrame(frame);
     frame = null;
     render(target);
@@ -138,6 +144,11 @@ document.addEventListener('click', event => {
 addEventListener('hashchange', () => move(indexOf(location.hash)));
 addEventListener('keydown', event => {
   if (event.target.closest('.github-scroll') || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (event.shiftKey && ['ArrowRight', 'ArrowLeft'].includes(event.key)) {
+    event.preventDefault();
+    move(target + (event.key === 'ArrowRight' ? 1 : -1) / steps, 'direct');
+    return;
+  }
   const base = Math.round(target);
   const keys = {ArrowRight:base+1, ArrowDown:base+1, ArrowLeft:base-1, ArrowUp:base-1, Home:0, End:last};
   if (Object.hasOwn(keys,event.key)) {
@@ -160,17 +171,16 @@ rail.onpointerdown = event => {
   if (event.button || drag) return;
   rail.setPointerCapture(event.pointerId);
   drag = event.pointerId;
-  move(coordinate(event), true);
+  move(coordinate(event), 'direct');
 };
 rail.onpointermove = event => {
   const x = coordinate(event);
   magnify(x);
-  if (drag === event.pointerId) move(x, true);
+  if (drag === event.pointerId) move(x, 'direct');
 };
 rail.onpointerleave = () => magnify(-1);
 rail.onlostpointercapture = () => {
   drag = null;
-  move(Math.round(position));
 };
 function canScroll(delta) {
   return delta > 0 ? copy.scrollTop + copy.clientHeight < copy.scrollHeight - 1 : copy.scrollTop > 1;
@@ -181,8 +191,10 @@ addEventListener('wheel', event => {
   const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
   if (copy.contains(event.target) && canScroll(delta)) return;
   event.preventDefault();
-  move(target + delta * (event.deltaMode ? .19 : .0056));
-  snap = setTimeout(() => move(Math.round(target)), 155);
+  // Keep fractional positions after input ends. Only explicit navigation seeks a stop.
+  const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? innerHeight : 1;
+  const pixels = Math.max(-120, Math.min(120, delta * unit));
+  move((scrubbing ? target : position) + pixels / 1200, 'wheel');
 }, {passive:false});
 let swipe;
 addEventListener('touchstart', event => {
@@ -198,17 +210,16 @@ addEventListener('touchmove', event => {
   }
   event.preventDefault();
   swipe.active = true;
-  move(swipe.start + dy / 180, true);
+  move(swipe.start + dy / 540, 'direct');
 }, {passive:false});
 function release() {
-  if (swipe?.active) move(Math.round(position));
   swipe = null;
 }
 addEventListener('touchend', release);
 addEventListener('touchcancel', release);
 
 try {
-  const {mountMii} = await import('./stage.js');
+  const {mountMii} = await import('./stage.js?v=2');
   const canvas = $('canvas');
   stage = await mountMii({
     canvas, viewport:$('#stage'), reduced,
