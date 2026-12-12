@@ -106,7 +106,7 @@ function idle() {
       'Try the ruler below.', 'Drag the orange line.', 'Want to see more?',
     ]);
     say(soundHint() || hint, 3200);
-  }, 26000);
+  }, 10000);
 }
 
 let stage, current = -1, notch, progress = 1;
@@ -205,11 +205,13 @@ function coordinate(event) {
   const rect = rail.getBoundingClientRect();
   return last * (event.clientX - rect.left) / rect.width;
 }
-function magnify(x) {
+function magnify(x, hover = false) {
   if (reduced.matches) return;
+  const spread = hover ? 7 : 5;
+  const strength = hover ? 1.65 : .85;
   ticks.forEach((tick,i) => {
-    const lift = Math.max(0, 1 - Math.abs(i - x * steps) / 5);
-    tick.style.transform = 'scaleY(' + (1 + lift * lift * .85) + ')';
+    const lift = Math.max(0, 1 - Math.abs(i - x * steps) / spread);
+    tick.style.transform = 'scaleY(' + (1 + lift * lift * strength) + ')';
   });
 }
 rail.onpointerdown = event => {
@@ -223,7 +225,7 @@ rail.onpointermove = event => {
   if (drag === event.pointerId) move(x, true);
   else if (!frame) {
     clearTimeout(settleTicks);
-    magnify(x);
+    magnify(x, true);
   }
 };
 rail.onpointerleave = () => { if (!frame) magnify(-1); };
@@ -266,6 +268,7 @@ function release() {
 addEventListener('touchend', release);
 addEventListener('touchcancel', release);
 
+let tapOccurrences = 0, tapBurst = 0, tapBurstTimer, broCooldownUntil = 0;
 try {
   const {mountMii} = await import('./stage.js?v=7');
   const canvas = $('canvas');
@@ -275,11 +278,25 @@ try {
     context:canvas.getContext('webgl2', {alpha:true, antialias:true}),
     downloadResume:() => $('[data-resume-download]').click(),
     onReaction:type => {
-      if (type === 'sleep' && current === 0 && !reduced.matches) sleep.hidden = false;
-      if (type === 'tap') say(pick(['Hey!', 'You found me!', 'Oh, hi!']), 1600);
+      if (type === 'sleep' && !reduced.matches) sleep.hidden = false;
+      if (type === 'tap') {
+        clearTimeout(tapBurstTimer);
+        tapBurst += 1;
+        if (tapBurst === 1 && performance.now() >= broCooldownUntil) {
+          tapOccurrences += 1;
+          if (tapOccurrences <= 2) say(pick(['Hi!', 'Hey!', 'Hello!', 'Hey there!']), 1600);
+        }
+        tapBurstTimer = setTimeout(() => {
+          if (tapOccurrences >= 3) {
+            say('Bro.', 1800);
+            tapOccurrences = 0;
+            broCooldownUntil = performance.now() + 5000;
+          }
+          tapBurst = 0;
+        }, 450);
+      }
     },
   });
-  if (position === 0 && !frame && !drag) greet();
   idle();
 } catch (error) {
   console.warn('3D character unavailable', error);
