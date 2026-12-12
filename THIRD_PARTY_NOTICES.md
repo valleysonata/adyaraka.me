@@ -40,3 +40,11 @@ The background track in `assets/mii/mii-plaza.mp3` is the original Wii Mii Chann
 | [threejs-skills](https://github.com/emiliodominguez/threejs-skills) | MIT. Used as implementation guidance and for local inspection renders. |
 
 The Three.js runtime is the only reviewed runtime library shipped here.
+
+## PP Neue Montreal Medium
+
+PP Neue Montreal Medium © Pangram Pangram Foundry. The WOFF2 used on
+this personal portfolio is the Medium face served by https://rauno.me/dd.woff2.
+See [Neue Montreal](https://pangrampangram.com/products/neue-montreal)
+and the foundry's [personal use terms](https://pangrampangram.com/pages/faq#free-fonts-and-personal-use).
+The font is excluded from the project's code license. Obtain a separate license for commercial use.

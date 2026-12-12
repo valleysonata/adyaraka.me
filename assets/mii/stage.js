@@ -209,7 +209,11 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     }
     if (gazePending) {
       gazePending = false;
-      pointer(cursor.x, cursor.y, gaze);
+      // Spread gaze across the full page, keeping the face as the neutral point.
+      const rect = viewport.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height * .31;
+      gaze.set((cursor.x - cx) / Math.max(1, cursor.x < cx ? cx : innerWidth - cx),
+        (cy - cursor.y) / Math.max(1, cursor.y < cy ? cy : innerHeight - cy));
       gaze.clampScalar(-1, 1);
     }
     motion.tick(delta, gaze);
@@ -224,8 +228,8 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     const { clientWidth: measuredWidth, clientHeight: measuredHeight } = viewport;
     if (!measuredWidth || !measuredHeight) return;
     const compact = measuredWidth < 475;
-    const limit = Math.max(1, Math.min(Math.max(devicePixelRatio, 1.48), compact ? 1.55 : 1.75,
-      Math.sqrt(1_100_000 / (measuredWidth * measuredHeight))));
+    const limit = Math.max(1, Math.min(Math.max(devicePixelRatio, 2), 3,
+      Math.sqrt(1_800_000 / (measuredWidth * measuredHeight))));
     if (measuredWidth === width && measuredHeight === height && limit === maxPixelRatio) return;
     width = measuredWidth;
     height = measuredHeight;
@@ -251,7 +255,7 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     const busy = performance.now() - started > 11 || gap > interval * 1.5;
     expensiveFrames = busy ? expensiveFrames + 1 : Math.max(0, expensiveFrames - 1);
     easyFrames = busy ? 0 : easyFrames + 1;
-    const nextRatio = expensiveFrames >= 12 ? Math.max(1, pixelRatio - .15)
+    const nextRatio = expensiveFrames >= 12 ? Math.max(Math.min(1.5, maxPixelRatio), pixelRatio - .15)
       : easyFrames >= 240 ? Math.min(maxPixelRatio, pixelRatio + .15) : pixelRatio;
     if (nextRatio !== pixelRatio) {
       pixelRatio = nextRatio;
@@ -312,6 +316,7 @@ export async function mountMii({ canvas, context, viewport, reduced, downloadRes
     if (event.relatedTarget === null) {
       gazePending = false;
       gaze.set(0, 0);
+      engage();
     }
   }, { passive: true });
   canvas.addEventListener('click', event => {

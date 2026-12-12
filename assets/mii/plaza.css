@@ -1,4 +1,4 @@
-@font-face{font-family:Montreal;src:local("PP Neue Montreal Medium"),local("PPNeueMontreal-Medium");font-weight:400 500;font-display:swap}
+@font-face{font-family:Montreal;src:url("./vendor/PPNeueMontreal-Medium.woff2") format("woff2");font-weight:400 500;font-display:swap}
 :root{--ink:#202023;--soft:#686971;--accent:#ff692d;--paper:#f8f8fa;--text:var(--ink);--muted:var(--soft);--border:#ddd}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at 52% 42%,#fff 0%,transparent 69%),var(--paper);color:var(--ink);font:15px/1.5 Montreal,"Helvetica Neue",Arial,sans-serif;height:100dvh;display:grid;grid-template-rows:9% 68% 23%;overflow:hidden;overscroll-behavior:none}
@@ -18,7 +18,7 @@ main{grid-row:2;display:grid;width:min(73vw,920px);margin:auto;grid-template-col
 .copy{padding-left:4%;max-height:100%;overflow:auto;scrollbar-width:thin}
 #needle span{font:13px/1.4 'Courier New',monospace;color:var(--soft);white-space:pre;letter-spacing:.04em}
 h1,h2,h3,p,ul{margin:0}
-h1,h2{font-size:clamp(36px,4.45vw,58px);line-height:1.12;letter-spacing:-.057em;font-weight:500;margin-bottom:18px}
+h1,h2{font-size:clamp(36px,4.45vw,58px);line-height:1.12;letter-spacing:-.045em;font-weight:500;margin-bottom:18px}
 h2{font-size:36px}
 p,small{color:var(--soft)}
 #home p{font-size:clamp(18px,1.6vw,22px);max-width:19em;line-height:1.5;letter-spacing:-.025em;text-wrap:balance}
