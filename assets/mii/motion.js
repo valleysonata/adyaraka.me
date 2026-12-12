@@ -5,7 +5,7 @@ const hand = new Vector3();
 
 const rest = [[-.39, -.122, .024], [.39, -.122, -.016]];
 const poses = {
-  home: { turn: .32, pitch: 0, roll: -.018, hands: rest, palms: [0,0] },
+  home: { turn: -.30, pitch: 0, roll: -.018, hands: rest, palms: [0,0] },
   about: { turn: -.10, pitch: -.02, roll: -.055, hands: [[-.43,-.06,.08],[.36,.05,.17]], palms: [0,-.28] },
   projects: { turn: .54, pitch: .16, roll: .015, hands: [[-.24,.25,.45],[.24,.25,.45]], palms: [-.95,-.95] },
   education: { turn: -.21, pitch: .09, roll: -.021, hands: [[-.34,.19,.44],[.34,.19,.44]], palms: [-.78,-.78] },
@@ -51,6 +51,7 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
 
   // Distance from the nearest stop sets local animation time in both directions.
   let phase = 1;
+  const stacked = matchMedia("(max-width:760px) and (min-height:581px)");
   function select(next, progress) {
     phase = progress;
     if (section === next) return;
@@ -101,7 +102,7 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
     const nod = quiet || reactionAge > .58 ? 0 : Math.sin(Math.PI * reactionAge / .58) * .17;
     const track = !quiet && (section === 'home' || section === 'about') ? gaze : still;
     const blend = (from, to, rate = 10) => quiet ? to : damp(from, to, rate, delta);
-    rig.avatar.rotation.y = blend(rig.avatar.rotation.y, pose.turn * weight);
+    rig.avatar.rotation.y = blend(rig.avatar.rotation.y, (stacked.matches && section === "home" ? 0 : pose.turn) * weight);
     rig.updateIdle(quiet ? 0 : delta, pose.roll * weight + sway * .42);
     rig.head.rotation.x = blend(rig.head.rotation.x, pose.pitch * weight + breathe - track.y * .115 + nod - watchCap * .20 + (dozing ? .115 : 0));
     rig.head.rotation.y = blend(rig.head.rotation.y, track.x * .27);

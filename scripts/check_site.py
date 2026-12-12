@@ -59,7 +59,7 @@ def check(base_url=None):
     assert 'Classic portfolio view' not in home
     assert 'class="plaza-calendar"' in home
     assert home.index('id="open-source"') < home.index('id="github-title"') < home.index('id="contact"')
-    assert f'src="/assets/{BRAND_ICON}?v={asset_version(BRAND_ICON)}"' in home
+    assert f'href="/assets/{BRAND_ICON}?v={asset_version(BRAND_ICON)}"' in home
     for asset in ('mii/plaza.css', 'mii/plaza.js'):
         assert f'/assets/{asset}?v={asset_version(asset)}' in home
     assert (ROOT/'assets/BH_Accretion_Disk_Sim_360_1080.webm').is_file()

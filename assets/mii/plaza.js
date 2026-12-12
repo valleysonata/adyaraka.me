@@ -1,6 +1,6 @@
 const $ = selector => document.querySelector(selector);
 const panels = [...document.querySelectorAll('.plaza-panel')];
-const rail = $('#rail'), needle = $('#needle'), menu = $('#menu');
+const rail = $('#rail'), needle = $('#needle');
 const copy = $('.copy'), speech = $('#speech'), sound = $('#sound');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const last = panels.length - 1, steps = 8;
@@ -37,7 +37,7 @@ function clickSound(major) {
 }
 function showSound() {
   sound.setAttribute('aria-pressed', enabled);
-  sound.querySelector('span').textContent = sound.title = enabled ? 'Sound on' : 'Sound off';
+  sound.title = enabled ? 'Sound on' : 'Sound off';
   sound.setAttribute('aria-label', sound.title);
 }
 showSound();
@@ -62,7 +62,7 @@ function say(text, duration) {
 function idle() {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
-    if (!document.hidden && !menu.open && !drag && current < last) say('Try the ruler below.', 3200);
+    if (!document.hidden && !drag && current < last) say('Try the ruler below.', 3200);
   }, 26000);
 }
 
@@ -82,15 +82,10 @@ function render(value) {
     current = index;
     panels.forEach(p => p.classList.toggle('active', p === panel));
     copy.scrollTop = 0;
-    $('.counter b').textContent = String(index + 1).padStart(2, '0');
     const label = index ? panel.getAttribute('aria-label') : 'Home';
     $('#needle span').textContent = label;
     rail.setAttribute('aria-valuenow', index + 1);
     rail.setAttribute('aria-valuetext', label);
-    menu.querySelector('[aria-current]')?.removeAttribute('aria-current');
-    menu.querySelector('a[href="#' + panel.id + '"]').setAttribute('aria-current', 'location');
-    $('footer button').disabled = index === 0;
-    $('footer button:last-child').disabled = index === last;
   }
   needle.style.left = 100 * value / last + '%';
   progress = 1 - 2 * Math.abs(value - index);
@@ -133,20 +128,16 @@ if (!current) {
   messageTimer = setTimeout(() => say('Scroll to explore.'), 1800);
 } else speech.classList.add('hide');
 idle();
-$('footer button').onclick = () => move(current - 1);
-$('footer button:last-child').onclick = () => move(current + 1);
 document.addEventListener('click', event => {
   const link = event.target.closest('a[href^="#"]');
   if (link && indexOf(link.hash) >= 0) {
     event.preventDefault();
     move(indexOf(link.hash));
   }
-  if (!event.target.closest('#menu summary')) menu.open = false;
 });
 addEventListener('hashchange', () => move(indexOf(location.hash)));
 addEventListener('keydown', event => {
-  if (event.key === 'Escape') menu.open = false;
-  if (menu.open || event.target.closest('.github-scroll') || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (event.target.closest('.github-scroll') || event.altKey || event.metaKey || event.ctrlKey) return;
   const base = Math.round(target);
   const keys = {ArrowRight:base+1, ArrowDown:base+1, ArrowLeft:base-1, ArrowUp:base-1, Home:0, End:last};
   if (Object.hasOwn(keys,event.key)) {
@@ -186,7 +177,7 @@ function canScroll(delta) {
 }
 addEventListener('wheel', event => {
   if (!audio && navigator.userActivation?.hasBeenActive) unlock();
-  if (event.ctrlKey || menu.open || drag || event.target.closest('.github-scroll')) return;
+  if (event.ctrlKey || drag || event.target.closest('.github-scroll')) return;
   const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
   if (copy.contains(event.target) && canScroll(delta)) return;
   event.preventDefault();
@@ -195,7 +186,7 @@ addEventListener('wheel', event => {
 }, {passive:false});
 let swipe;
 addEventListener('touchstart', event => {
-  if (event.touches.length !== 1 || menu.open || event.target.closest('header,footer,.github-scroll')) return;
+  if (event.touches.length !== 1 || event.target.closest('#sound,footer,.github-scroll')) return;
   swipe = {y:event.touches[0].clientY, start:position};
 }, {passive:true});
 addEventListener('touchmove', event => {
