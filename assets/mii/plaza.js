@@ -205,11 +205,13 @@ function coordinate(event) {
   const rect = rail.getBoundingClientRect();
   return last * (event.clientX - rect.left) / rect.width;
 }
-function magnify(x) {
+function magnify(x, hover = false) {
   if (reduced.matches) return;
+  const spread = hover ? 7 : 5;
+  const strength = hover ? 1.65 : .85;
   ticks.forEach((tick,i) => {
-    const lift = Math.max(0, 1 - Math.abs(i - x * steps) / 5);
-    tick.style.transform = 'scaleY(' + (1 + lift * lift * .85) + ')';
+    const lift = Math.max(0, 1 - Math.abs(i - x * steps) / spread);
+    tick.style.transform = 'scaleY(' + (1 + lift * lift * strength) + ')';
   });
 }
 rail.onpointerdown = event => {
@@ -223,7 +225,7 @@ rail.onpointermove = event => {
   if (drag === event.pointerId) move(x, true);
   else if (!frame) {
     clearTimeout(settleTicks);
-    magnify(x);
+    magnify(x, true);
   }
 };
 rail.onpointerleave = () => { if (!frame) magnify(-1); };
