@@ -58,6 +58,8 @@ addEventListener('pointerdown', unlock);
 addEventListener('touchend', unlock);
 addEventListener('keydown', unlock);
 
+const sleep = $('.plaza-sleep');
+sleep.lastElementChild.onanimationend = () => { sleep.hidden = true; };
 let messageTimer, idleTimer;
 function say(text, duration) {
   clearTimeout(messageTimer);
@@ -102,7 +104,7 @@ function render(value) {
   needle.style.left = 100 * value / last + '%';
   progress = 1 - 2 * Math.abs(value - index);
   panel.style.opacity = reduced.matches ? 1 : .22 + .78 * Math.min(1, progress * 2.6);
-  panel.style.transform = reduced.matches ? '' : 'translateY(' + (index - value) * 26 + 'px)';
+  copy.style.transform = reduced.matches ? '' : 'translateY(' + (index - value) * 26 + 'px)';
   stage?.select(panel.id, progress);
 }
 function animate(time) {
@@ -121,6 +123,7 @@ function move(to, direct = false) {
   cancelAnimationFrame(frame);
   clearTimeout(messageTimer);
   speech.classList.add('hide');
+  sleep.hidden = true;
   idle();
   target = clamp(to);
   if (direct) {
@@ -244,6 +247,7 @@ try {
     context:canvas.getContext('webgl2', {alpha:true, antialias:true}),
     downloadResume:() => $('[data-resume-download]').click(),
     onReaction:type => {
+      if (type === 'sleep' && current === 0 && !reduced.matches) sleep.hidden = false;
       if (type === 'tap') say('Hey!', 1600);
     },
   });
