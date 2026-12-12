@@ -32,7 +32,6 @@ const sectionFaces = {
   about: 'cheerful', projects: 'focused', education: 'thoughtful', experience: 'confident',
   'open-source': 'open-source-grin', contact: 'contact-smile', resume: 'calm',
 };
-const directPose = (_, target) => target;
 const still = { x: 0, y: 0 };
 
 export function buildMotion(rig, props, face, reduced, onReaction) {
@@ -50,11 +49,37 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
   const armWeights = [0, 0];
   const wristRolls = [0, 0];
 
-  // Distance from the nearest stop sets local animation time in both directions.
-  let phase = 1;
+  // Keep the ruler responsive, but never compress a whole gesture into a wheel event.
+  let phase = 1, targetPhase = 1, destination;
   function select(next, progress) {
-    if (phase !== progress) activity();
-    phase = progress;
+    if (destination !== next || targetPhase !== progress) activity();
+    if (!destination) {
+      enter(next);
+      phase = progress;
+    }
+    destination = next;
+    targetPhase = progress;
+  }
+
+  function advancePose(delta) {
+    if (!destination) return;
+    if (reduced.matches) {
+      enter(destination);
+      phase = targetPhase;
+      return;
+    }
+    // Return to neutral before changing props. A reversal picks up from
+    // the current pose, and quick skips go straight to the latest section.
+    const remaining = (destination === section ? targetPhase : 0) - phase;
+    const duration = section === 'education'
+      ? (remaining < 0 ? .82 : 1.09)
+      : (remaining < 0 ? .52 : .8);
+    const step = delta / duration;
+    phase += clamp(remaining, -step, step);
+    if (phase === 0) enter(destination);
+  }
+
+  function enter(next) {
     if (section === next) return;
     section = next;
     age = 0;
@@ -74,6 +99,7 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
   function activity() { lastActivity = elapsed; }
 
   function tick(delta, gaze) {
+    advancePose(delta);
     elapsed += delta;
     age += delta;
     reactionAge += delta;
@@ -92,10 +118,8 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
 
     const pose = poses[section];
     const weight = quiet ? 1 : smoothstep(phase, 0, 1);
-    // Keep the idle loops at the stops. Between them the ruler owns gesture time.
-    const between = !quiet && phase < .999;
+    // The cap and book share a longer, staggered cue.
     const localTime = phase * (section === 'education' ? 1.09 : 1);
-    const gestureTime = between ? localTime : elapsed;
     const education = section === 'education';
     const capProgress = education ? (quiet ? 1 : Math.min(1, localTime / .85)) : 0;
     const liftCap = smoothstep(capProgress, 0, .39);
@@ -106,14 +130,13 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
     const nod = quiet || reactionAge > .58 ? 0 : Math.sin(Math.PI * reactionAge / .58) * .17;
     const track = !quiet && (section === 'home' || section === 'about') ? gaze : still;
     const blend = (from, to, rate = 10) => quiet ? to : damp(from, to, rate, delta);
-    const poseBlend = between ? directPose : blend;
-    rig.avatar.rotation.y = poseBlend(rig.avatar.rotation.y, pose.turn * weight);
+    rig.avatar.rotation.y = blend(rig.avatar.rotation.y, pose.turn * weight);
     rig.updateIdle(quiet ? 0 : delta, pose.roll * weight + sway * .42);
     rig.head.rotation.x = blend(rig.head.rotation.x, pose.pitch * weight + breathe - track.y * .115 + nod - watchCap * .20 + (dozing ? .115 : 0));
     rig.head.rotation.y = blend(rig.head.rotation.y, track.x * .27);
     rig.head.rotation.z = blend(rig.head.rotation.z, -.024 + sway * .7 + (dozing ? -.06 : track.x * .035));
 
-    const waveTime = between ? (1 - phase) * 2.22 : Math.min(age, reactionAge);
+    const waveTime = Math.min(age, reactionAge);
     const wave = weight * (section === 'home' && !quiet
       ? smoothstep(waveTime, .10, .55) * (1 - smoothstep(waveTime, 1.80, 2.22))
       : 0);
@@ -132,9 +155,8 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
       : sectionFaces[section];
     const slowRest = dozing ? smoothstep(idlePhase, .45, 1.2) * (1 - smoothstep(idlePhase, 2, 2.75)) : 0;
     face.update(expression, Math.max(blink, slowRest), delta, quiet);
-    const greetingTime = between ? phase * 1.17 : age;
-    const greet = smoothstep(greetingTime, .08, .42) * (1 - smoothstep(greetingTime, .74, 1.17));
-    const idleTalk = between ? 0 : Math.max(0, Math.sin(elapsed * 1.14 - .75)) ** 5 * smoothstep(age, 1.2, 2);
+    const greet = smoothstep(age, .08, .42) * (1 - smoothstep(age, .74, 1.17));
+    const idleTalk = Math.max(0, Math.sin(elapsed * 1.14 - .75)) ** 5 * smoothstep(age, 1.2, 2);
     const talk = section === 'about' && !quiet ? Math.max(greet, idleTalk) : 0;
     // The cap follows the hand out from the side, then arcs onto the head.
     // Calculate the destination from the current animated head pose.
@@ -156,7 +178,8 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
     let carried;
     for (const cue of activeProps) {
       const shown = section === cue.section;
-      cue.progress = !shown ? 0 : quiet ? 1 : clamp((localTime - (cue.delay ?? .02)) / cue.time, 0, 1);
+      const cueTime = education ? localTime : phase * (cue.time + .02);
+      cue.progress = !shown ? 0 : quiet ? 1 : clamp((cueTime - (cue.delay ?? .02)) / cue.time, 0, 1);
       const eased = smoothstep(cue.progress, 0, 1);
       const [x, y, z] = cue.to;
       cue.offset.set(
@@ -199,18 +222,18 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
         hand.x += talk * .08;
         hand.z += talk * .14;
       }
-      hand.y += typing * (.048 + .045 * Math.sin(gestureTime * 15 * mayType + i * 2.8));
-      hand.x += typing * Math.sin(gestureTime * 7.7 + i) * .067;
+      hand.y += typing * (.048 + .045 * Math.sin(elapsed * 15 * mayType + i * 2.8));
+      hand.x += typing * Math.sin(elapsed * 7.7 + i) * .067;
       hand.z += offer * .075;
-      wrist.set(poseBlend(wrist.x, hand.x, 13), poseBlend(wrist.y, hand.y, 16), poseBlend(wrist.z, hand.z, 13));
+      wrist.set(blend(wrist.x, hand.x, 13), blend(wrist.y, hand.y, 16), blend(wrist.z, hand.z, 13));
       const baseWeight = section === 'home' ? (i === 0 ? wave : 0) : section === 'about' ? .45 + talk * .55 : 1;
       // Reach the grip before the object lifts away from the resting hand.
       const grip = i === 0 && education ? capProgress
         : carried?.grips.includes(i) ? carried.progress : 0;
       const reach = Math.max(weight, smoothstep(grip, 0, .19));
-      armWeights[i] = poseBlend(armWeights[i], baseWeight * reach, 11);
+      armWeights[i] = blend(armWeights[i], baseWeight * reach, 11);
       const wristRoll = pose.palms[i] - (i === 0 ? wave * (.48 + waveSwing * .48) : 0);
-      wristRolls[i] = poseBlend(wristRolls[i], wristRoll, 14);
+      wristRolls[i] = blend(wristRolls[i], wristRoll, 14);
       if (armWeights[i] > .001) rig.aimArm(i, wrist, armWeights[i], wristRolls[i]);
     });
   }

@@ -223,7 +223,7 @@ addEventListener('touchend', release);
 addEventListener('touchcancel', release);
 
 try {
-  const {mountMii} = await import('./stage.js?v=2');
+  const {mountMii} = await import('./stage.js?v=3');
   const canvas = $('canvas');
   stage = await mountMii({
     canvas, viewport:$('#stage'), reduced,
