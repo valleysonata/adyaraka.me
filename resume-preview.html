@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Adyaraka Banyu Langit | Résumé</title>
+  <link rel="icon" href="/favicon.ico">
+</head>
+<body>
+  <p><a href="/assets/Adyaraka_Banyu_Langit_Resume.pdf.gz" rel="nofollow" download>Download the compressed résumé</a></p>
+  <script type="module">
+    import { openResumeFile } from '/assets/resume.js';
+
+    if ('DecompressionStream' in window) {
+      openResumeFile(document.querySelector('a').href)
+        .then(url => location.replace(url))
+        .catch(() => {});
+    }
+  </script>
+</body>
+</html>

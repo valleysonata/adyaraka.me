@@ -62,7 +62,7 @@ def sync():
         source = path.read_text(encoding='utf-8')
         # One shared observer controls reveals; retain each page's other scripts.
         source = re.sub(r'    const reveals = document.querySelectorAll\(\'.reveal\'\);.*?(?=  </script>)', '', source, flags=re.S)
-        source = re.sub(r'<link rel="icon"[^>]*>', favicon, source)
+        source = re.sub(r'<link rel="icon" type="image/svg\+xml"[^>]*>', favicon, source)
         # Retire the old nav-only CSS without disturbing page content styles.
         source = re.sub(r'<style>(.*?)</style>', lambda m: '<style>'+clean_css(m[1])+'</style>', source, flags=re.S)
         # Remove the previous in-content nav and its now-unused hover script.

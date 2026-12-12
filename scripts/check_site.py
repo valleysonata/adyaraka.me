@@ -76,9 +76,14 @@ def check(base_url=None):
                                'education', 'contact', 'resume']
     experience = home.split('id="experience"', 1)[1].split('</section>', 1)[0]
     assert Page(experience).links == ['/research/coffee-shop-operational-waste']
-    resume_path = '/assets/Adyaraka_Banyu_Langit_Resume.pdf'
+    resume_path = '/assets/Adyaraka_Banyu_Langit_Resume.pdf.gz'
     before, resume = home.split('id="resume"', 1)
     assert resume_path not in before and resume_path in resume and 'target="_blank"' in resume
+    assert '/resume-preview' in Page(resume).links
+    preview = read('resume-preview.html')
+    assert '<meta name="robots" content="noindex">' in preview
+    assert resume_path in Page(preview).links
+    assert not (ROOT/'assets/Adyaraka_Banyu_Langit_Resume.pdf').exists()
     assert 'github-meta' not in home and 'github-count' not in home
     rendered = homepage.days
     assert len(rendered) == len(days)

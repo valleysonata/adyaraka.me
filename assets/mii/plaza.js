@@ -2,10 +2,28 @@ const $ = selector => document.querySelector(selector);
 const panels = [...document.querySelectorAll('.plaza-panel')];
 const rail = $('#rail'), needle = $('#needle');
 const copy = $('.copy'), speech = $('#speech'), sound = $('#sound');
+const resumeDownload = $('[data-resume-download]');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const last = panels.length - 1, steps = 8;
 const clamp = n => Math.max(0, Math.min(last, n));
 const indexOf = hash => panels.findIndex(panel => '#' + panel.id === hash);
+
+resumeDownload.addEventListener('click', async event => {
+  if (!('DecompressionStream' in window)) return;
+  event.preventDefault();
+  const link = document.createElement('a');
+  link.href = resumeDownload.href;
+  link.download = '';
+  try {
+    const { openResumeFile } = await import('../resume.js');
+    link.href = await openResumeFile(resumeDownload.href);
+    link.download = 'Adyaraka_Banyu_Langit_Resume.pdf';
+  } catch {
+    // The compressed file remains downloadable if browser decoding fails.
+  }
+  link.click();
+  if (link.download) setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+});
 const ticks = Array.from({length:last * steps + 1}, (_, i) => {
   const tick = document.createElement('i');
   if (!(i % steps)) tick.className = 'major';
@@ -276,7 +294,7 @@ try {
     canvas, viewport:$('#stage'), reduced,
     initialPose:() => [panels[current].id, progress],
     context:canvas.getContext('webgl2', {alpha:true, antialias:true}),
-    downloadResume:() => $('[data-resume-download]').click(),
+    downloadResume:() => resumeDownload.click(),
     onReaction:type => {
       if (type === 'sleep' && !reduced.matches) sleep.hidden = false;
       if (type === 'tap') {
