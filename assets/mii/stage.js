@@ -5,7 +5,7 @@ import {
 } from './vendor/three.js';
 import { buildProps } from './props.js';
 import { bindBody, HEAD_SCALE } from './official-rig.js';
-import { buildMotion } from './motion.js?v=5';
+import { buildMotion } from './motion.js?v=6';
 import { createFace } from './face.js';
 
 const ACTIVE_FRAME_INTERVAL = 1000 / 60;
@@ -155,7 +155,7 @@ function styleExport(head, renderer) {
   });
 }
 
-export async function mountMii({ canvas, context, viewport, reduced, openPaper, onReaction }) {
+export async function mountMii({ canvas, context, viewport, reduced, downloadResume, onReaction }) {
   const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = SRGBColorSpace;
@@ -321,7 +321,7 @@ export async function mountMii({ canvas, context, viewport, reduced, openPaper, 
     }
   }, { passive: true });
   canvas.addEventListener('click', event => {
-    if (section === 'research' && paper.visible && hit(paper, event)) openPaper();
+    if (section === 'resume' && paper.visible && hit(paper, event)) downloadResume();
     else if (hit(rig.avatar, event)) {
       engage();
       motion.react();

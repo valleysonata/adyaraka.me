@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGES = ['index.html', 'about.html', 'projects.html', 'news.html',
          'research/index.html', 'research/coffee-shop-operational-waste.html']
 BRAND_ICON = 'mii/plaza-mark.svg'
+FAVICON = 'mii/orange-dot.svg'
 
 
 def asset_version(name):
@@ -75,8 +76,8 @@ def github_activity():
 def sync():
     template = (ROOT/'templates/header.html').read_text(encoding='utf-8').strip()
     versions = {name: asset_version(name)
-                for name in ('site.css', 'site.js', 'mii/plaza.css', 'mii/plaza.js', BRAND_ICON)}
-    favicon = f'<link rel="icon" type="image/svg+xml" href="/assets/{BRAND_ICON}?v={versions[BRAND_ICON]}">'
+                for name in ('site.css', 'site.js', 'mii/plaza.css', 'mii/plaza.js', BRAND_ICON, FAVICON)}
+    favicon = f'<link rel="icon" type="image/svg+xml" href="/assets/{FAVICON}?v={versions[FAVICON]}">'
     for name in PAGES:
         path = ROOT/name
         source = path.read_text(encoding='utf-8')

@@ -4,7 +4,7 @@ import json
 import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
-from sync_layout import BRAND_ICON, PAGES, asset_version
+from sync_layout import FAVICON, PAGES, asset_version
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -55,14 +55,14 @@ def check(base_url=None):
         assert all(link in page.links for link in required), name
         assert source.count('/assets/site.css') == 1
         assert source.count('/assets/site.js') == 1
-        for asset in ('site.css', 'site.js', BRAND_ICON):
+        for asset in ('site.css', 'site.js', FAVICON):
             assert f'/assets/{asset}?v={asset_version(asset)}' in source, f'{name}: unversioned or mismatched {asset}'
         assert '<nav class="mac-nav' not in source
     home = read('index.html')
     assert 'Classic portfolio view' not in home
     assert 'class="plaza-calendar"' in home
     assert home.index('id="open-source"') < home.index('id="github-title"') < home.index('id="contact"')
-    assert f'href="/assets/{BRAND_ICON}?v={asset_version(BRAND_ICON)}"' in home
+    assert f'href="/assets/{FAVICON}?v={asset_version(FAVICON)}"' in home
     for asset in ('mii/plaza.css', 'mii/plaza.js'):
         assert f'/assets/{asset}?v={asset_version(asset)}' in home
     assert (ROOT/'assets/BH_Accretion_Disk_Sim_360_1080.webm').is_file()
@@ -70,9 +70,11 @@ def check(base_url=None):
     days = [day for week in snapshot['weeks'] for day in week['contributionDays']]
     homepage = Page(home)
     assert homepage.panels == ['home', 'about', 'projects', 'open-source', 'experience',
-                               'research', 'education', 'contact']
+                               'education', 'contact', 'resume']
     assert '/research/coffee-shop-operational-waste' in homepage.links
-    assert '/research/coffee-shop-operational-waste.pdf' in homepage.links
+    resume_path = '/assets/Adyaraka_Banyu_Langit_Resume.pdf'
+    before, resume = home.split('id="resume"', 1)
+    assert resume_path not in before and resume_path in resume and 'href="/about"' in resume
     assert 'github-meta' not in home and 'github-count' not in home
     rendered = homepage.days
     assert len(rendered) == len(days)

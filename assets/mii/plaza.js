@@ -5,7 +5,7 @@ const copy = $('.copy'), speech = $('#speech'), sound = $('#sound');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const last = panels.length - 1, steps = 8;
 const clamp = n => Math.max(0, Math.min(last, n));
-const indexOf = hash => panels.findIndex(panel => '#' + panel.id === (hash === '#resume' ? '#experience' : hash));
+const indexOf = hash => panels.findIndex(panel => '#' + panel.id === hash);
 const ticks = Array.from({length:last * steps + 1}, (_, i) => {
   const tick = document.createElement('i');
   if (!(i % steps)) tick.className = 'major';
@@ -107,7 +107,7 @@ function render(value) {
     panels.forEach(p => p.classList.toggle('active', p === panel));
     copy.scrollTop = 0;
     const label = index ? panel.getAttribute('aria-label') : 'Home';
-    $('#needle span').textContent = panel.id === 'research' ? 'Research' : label;
+    $('#needle span').textContent = label;
     rail.setAttribute('aria-valuenow', index + 1);
     rail.setAttribute('aria-valuetext', label);
   }
@@ -243,12 +243,12 @@ addEventListener('touchend', release);
 addEventListener('touchcancel', release);
 
 try {
-  const {mountMii} = await import('./stage.js?v=5');
+  const {mountMii} = await import('./stage.js?v=6');
   const canvas = $('canvas');
   stage = await mountMii({
     canvas, viewport:$('#stage'), reduced,
     context:canvas.getContext('webgl2', {alpha:true, antialias:true}),
-    openPaper:() => $('#paper').click(),
+    downloadResume:() => $('[data-resume-download]').click(),
     onReaction:type => {
       if (type === 'sleep' && current === 0 && !reduced.matches) sleep.hidden = false;
       if (type === 'tap') say('Hey!', 1600);

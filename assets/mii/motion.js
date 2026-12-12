@@ -12,7 +12,7 @@ const poses = {
   experience: { turn: -.17, pitch: -.05, roll: .031, hands: [[-.46,-.037,.16],[.39,.07,.18]], palms: [0,-.37] },
   'open-source': { turn: .18, pitch: -.028, roll: -.032, hands: [[-.43,-.034,.08],[.42,.36,.27]], palms: [0,-.5] },
   contact: { turn: -.12, pitch: .025, roll: -.025, hands: [[-.28,.29,.58],[.29,.29,.59]], palms: [-.8,-.8] },
-  research: { turn: .1, pitch: -.022, roll: .034, hands: [[-.34,.22,.52],[.28,.27,.50]], palms: [-.52,-.6] },
+  resume: { turn: .1, pitch: -.022, roll: .034, hands: [[-.34,.22,.52],[.28,.27,.50]], palms: [-.52,-.6] },
 };
 
 // Each item travels from a carry position beside the body to the displayed pose.
@@ -22,7 +22,7 @@ const propCues = {
   briefcase: { section: 'experience', from: [-.39,-.19,-.13], to: [-.46,-.032,.158], angle: [.065,-.08,-.09], grips: [0], time: .50 },
   wrench: { section: 'open-source', from: [.39,-.13,-.12], to: [.423,.34,.293], angle: [-.09,0,-.25], grips: [1], time: .49 },
   envelope: { section: 'contact', from: [.39,-.085,-.12], to: [0,.40,.576], angle: [-.10,-.07,-.065], grips: [0,1], time: .54 },
-  document: { section: 'research', from: [.40,-.10,-.12], to: [.028,.36,.55], angle: [-.17,-.09,-.10], grips: [0,1], time: .57 },
+  document: { section: 'resume', from: [.40,-.10,-.12], to: [.028,.36,.55], angle: [-.17,-.09,-.10], grips: [0,1], time: .57 },
 };
 const capSeat = new Vector3(0, 1.65, -.115);
 const capStash = new Vector3(-.53, -.13, .05);
@@ -30,7 +30,7 @@ const capRelease = new Vector3(-.70, .90, .30);
 
 const sectionFaces = {
   about: 'cheerful', projects: 'focused', education: 'thoughtful', experience: 'confident',
-  'open-source': 'open-source-grin', contact: 'contact-smile', research: 'calm',
+  'open-source': 'open-source-grin', contact: 'contact-smile', resume: 'calm',
 };
 const still = { x: 0, y: 0 };
 
