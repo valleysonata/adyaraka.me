@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ['index.html', 'about.html', 'projects.html', 'news.html',
-         'research/index.html', 'research/coffee-shop-operational-waste.html']
+         'research/index.html']
 BRAND_ICON = 'mii/plaza-mark.svg'
 FAVICON = 'mii/orange-dot.svg'
 

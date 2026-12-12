@@ -84,10 +84,8 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
     }
     const blink = quiet || blinkAge > .18 ? 0 : Math.sin(Math.PI * blinkAge / .18);
     const idle = elapsed - lastActivity;
-    const idlePhase = Math.max(0, idle - 8) % 12;
-    const gettingSleepy = !quiet && section === 'home' && age > 7 && idle >= 8;
-    if (gettingSleepy && !dozing) onReaction('sleep');
-    dozing = gettingSleepy;
+    const idlePhase = Math.max(0, idle - 10) % 12;
+    dozing = !quiet && idle >= 10;
 
     const pose = poses[section];
     const weight = quiet ? 1 : smoothstep(phase, 0, 1);
@@ -105,9 +103,9 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
     const blend = (from, to, rate = 10) => quiet ? to : damp(from, to, rate, delta);
     rig.avatar.rotation.y = blend(rig.avatar.rotation.y, pose.turn * weight);
     rig.updateIdle(quiet ? 0 : delta, pose.roll * weight + sway * .42);
-    rig.head.rotation.x = blend(rig.head.rotation.x, pose.pitch * weight + breathe - track.y * .115 + nod - watchCap * .20 + (dozing ? .115 : 0));
+    rig.head.rotation.x = blend(rig.head.rotation.x, pose.pitch * weight + breathe - track.y * .115 + nod - watchCap * .20);
     rig.head.rotation.y = blend(rig.head.rotation.y, track.x * .27);
-    rig.head.rotation.z = blend(rig.head.rotation.z, -.024 + sway * .7 + (dozing ? -.06 : track.x * .035));
+    rig.head.rotation.z = blend(rig.head.rotation.z, -.024 + sway * .7 + track.x * .035);
 
     const waveTime = Math.min(age, reactionAge);
     const wave = weight * (section === 'home' && !quiet
@@ -123,9 +121,9 @@ export function buildMotion(rig, props, face, reduced, onReaction) {
       if (education) onReaction('wonder');
       if (section === 'open-source') onReaction('spark');
     }
-    const expression = section === 'home'
-      ? dozing ? 'sleepy' : wave > .45 ? 'smile' : 'neutral'
-      : sectionFaces[section];
+    const expression = dozing
+      ? 'sleepy'
+      : section === 'home' ? (wave > .45 ? 'smile' : 'neutral') : sectionFaces[section];
     const slowRest = dozing ? smoothstep(idlePhase, .45, 1.2) * (1 - smoothstep(idlePhase, 2, 2.75)) : 0;
     face.update(expression, Math.max(blink, slowRest), delta, quiet);
     const greet = smoothstep(age, .08, .42) * (1 - smoothstep(age, .74, 1.17));

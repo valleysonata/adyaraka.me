@@ -106,7 +106,7 @@ function idle() {
       'Try the ruler below.', 'Drag the orange line.', 'Want to see more?',
     ]);
     say(soundHint() || hint, 3200);
-  }, 26000);
+  }, 10000);
 }
 
 let stage, current = -1, notch, progress = 1;
@@ -266,7 +266,7 @@ function release() {
 addEventListener('touchend', release);
 addEventListener('touchcancel', release);
 
-let tapCount = 0, lastTap = 0;
+let tapOccurrences = 0, tapBurst = 0, tapBurstTimer, broCooldownUntil = 0;
 try {
   const {mountMii} = await import('./stage.js?v=7');
   const canvas = $('canvas');
@@ -276,17 +276,21 @@ try {
     context:canvas.getContext('webgl2', {alpha:true, antialias:true}),
     downloadResume:() => $('[data-resume-download]').click(),
     onReaction:type => {
-      if (type === 'sleep' && current === 0 && !reduced.matches) sleep.hidden = false;
       if (type === 'tap') {
-        const now = performance.now();
-        if (now - lastTap > 4000) tapCount = 0;
-        lastTap = now;
-        tapCount += 1;
-        if (tapCount <= 2) say(pick(['Hi!', 'Hey!', 'Hello!', 'Hey there!']), 1600);
-        else if (tapCount >= 6) {
-          say('Bro.', 1600);
-          tapCount = 0;
+        clearTimeout(tapBurstTimer);
+        tapBurst += 1;
+        if (tapBurst === 1 && performance.now() >= broCooldownUntil) {
+          tapOccurrences += 1;
+          if (tapOccurrences <= 2) say(pick(['Hi!', 'Hey!', 'Hello!', 'Hey there!']), 1600);
         }
+        tapBurstTimer = setTimeout(() => {
+          if (tapOccurrences >= 3) {
+            say('Bro.', 1800);
+            tapOccurrences = 0;
+            broCooldownUntil = performance.now() + 5000;
+          }
+          tapBurst = 0;
+        }, 450);
       }
     },
   });
